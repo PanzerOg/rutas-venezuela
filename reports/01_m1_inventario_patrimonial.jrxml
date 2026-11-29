@@ -1,0 +1,275 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Archivo: 01_m1_inventario_patrimonial.jrxml
+  Módulo: Módulo 1 - Territorio, Hitos Turísticos y Realidad Aumentada
+  Autor responsable: José Alejandro Montes de Oca Tineo - C.I. 31.066.053
+  Descripción: Reporte Estratégico M1 - Inventario Patrimonial y Estado de Conservación.
+               Compatible con Jaspersoft Studio 6.20+ y JasperReports Library 6.x.
+-->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="01_m1_inventario_patrimonial"
+              pageWidth="842"
+              pageHeight="595"
+              orientation="Landscape"
+              columnWidth="802"
+              leftMargin="20"
+              rightMargin="20"
+              topMargin="20"
+              bottomMargin="20"
+              whenNoDataType="AllSectionsNoDetail"
+              uuid="7f8c39b0-2a1d-4d8e-9b1c-82c5c8a10101">
+
+    <property name="com.jaspersoft.studio.data.defaultdataadapter" value="RutasVenezuela_PostgreSQL"/>
+    <property name="com.jaspersoft.studio.data.sql.tables" value=""/>
+
+    <parameter name="P_COD_ESTADO" class="java.lang.String"/>
+    <parameter name="P_COD_MUNICIPIO" class="java.lang.String"/>
+    <parameter name="P_COD_PARROQUIA" class="java.lang.String"/>
+    <parameter name="P_ID_CATEGORIA" class="java.lang.Integer"/>
+    <parameter name="P_ESTADO_OPERATIVO" class="java.lang.String"/>
+
+    <queryString language="SQL">
+        <![CDATA[SELECT
+    v.cod_estado,
+    v.nombre_estado,
+    v.cod_municipio,
+    v.nombre_municipio,
+    v.cod_parroquia,
+    v.nombre_parroquia,
+    v.delimitacion_territorial,
+    v.nombre_hito,
+    v.categorias_lista,
+    v.estado_operativo,
+    v.estado_conservacion,
+    v.libre_acceso_texto,
+    v.elevacion
+FROM VW_M1_INVENTARIO_PATRIMONIAL v
+WHERE ($P{P_COD_ESTADO} IS NULL OR $P{P_COD_ESTADO} = '' OR v.cod_estado = $P{P_COD_ESTADO})
+  AND ($P{P_COD_MUNICIPIO} IS NULL OR $P{P_COD_MUNICIPIO} = '' OR v.cod_municipio = $P{P_COD_MUNICIPIO})
+  AND ($P{P_COD_PARROQUIA} IS NULL OR $P{P_COD_PARROQUIA} = '' OR v.cod_parroquia = $P{P_COD_PARROQUIA})
+  AND ($P{P_ESTADO_OPERATIVO} IS NULL OR $P{P_ESTADO_OPERATIVO} = '' OR v.estado_operativo = $P{P_ESTADO_OPERATIVO})
+  AND (
+      $P{P_ID_CATEGORIA} IS NULL
+      OR EXISTS (
+          SELECT 1
+          FROM VW_M1_INVENTARIO_PATRIMONIAL_CAT vc
+          WHERE vc.cod_estado = v.cod_estado
+            AND vc.cod_municipio = v.cod_municipio
+            AND vc.cod_parroquia = v.cod_parroquia
+            AND vc.nombre_hito = v.nombre_hito
+            AND vc.id_categoria = $P{P_ID_CATEGORIA}
+      )
+  )
+ORDER BY v.nombre_estado, v.nombre_municipio, v.nombre_parroquia, v.nombre_hito]]>
+    </queryString>
+
+    <field name="cod_estado" class="java.lang.String"/>
+    <field name="nombre_estado" class="java.lang.String"/>
+    <field name="cod_municipio" class="java.lang.String"/>
+    <field name="nombre_municipio" class="java.lang.String"/>
+    <field name="cod_parroquia" class="java.lang.String"/>
+    <field name="nombre_parroquia" class="java.lang.String"/>
+    <field name="delimitacion_territorial" class="java.lang.String"/>
+    <field name="nombre_hito" class="java.lang.String"/>
+    <field name="categorias_lista" class="java.lang.String"/>
+    <field name="estado_operativo" class="java.lang.String"/>
+    <field name="estado_conservacion" class="java.lang.String"/>
+    <field name="libre_acceso_texto" class="java.lang.String"/>
+    <field name="elevacion" class="java.math.BigDecimal"/>
+
+    <variable name="V_TOTAL_HITOS" class="java.lang.Integer" calculation="Count">
+        <variableExpression><![CDATA[$F{nombre_hito}]]></variableExpression>
+    </variable>
+    <variable name="V_DISPONIBLES" class="java.lang.Integer" calculation="Sum">
+        <variableExpression><![CDATA["Disponible".equals($F{estado_operativo}) ? 1 : 0]]></variableExpression>
+    </variable>
+    <variable name="V_EN_RESTAURACION" class="java.lang.Integer" calculation="Sum">
+        <variableExpression><![CDATA["En restauracion".equals($F{estado_operativo}) ? 1 : 0]]></variableExpression>
+    </variable>
+    <variable name="V_ALERTA_CONSERVACION" class="java.lang.Integer" calculation="Sum">
+        <variableExpression><![CDATA[("Deteriorado".equals($F{estado_conservacion}) || "Critico".equals($F{estado_conservacion})) ? 1 : 0]]></variableExpression>
+    </variable>
+    <variable name="V_PROMEDIO_ELEVACION" class="java.math.BigDecimal" calculation="Average">
+        <variableExpression><![CDATA[$F{elevacion}]]></variableExpression>
+    </variable>
+
+    <title>
+        <band height="78" splitType="Stretch">
+            <rectangle>
+                <reportElement mode="Opaque" x="0" y="0" width="802" height="58" backcolor="#1E3A8A" uuid="11111111-1111-4111-8111-000000000001"/>
+                <graphicElement><pen lineWidth="0.0"/></graphicElement>
+            </rectangle>
+            <staticText>
+                <reportElement x="14" y="8" width="540" height="24" forecolor="#FFFFFF" uuid="11111111-1111-4111-8111-000000000002"/>
+                <textElement verticalAlignment="Middle">
+                    <font size="16" isBold="true"/>
+                </textElement>
+                <text><![CDATA[RUTAS VENEZUELA — INVENTARIO PATRIMONIAL Y CONSERVACIÓN]]></text>
+            </staticText>
+            <staticText>
+                <reportElement x="14" y="33" width="540" height="18" forecolor="#DBEAFE" uuid="11111111-1111-4111-8111-000000000003"/>
+                <textElement verticalAlignment="Middle">
+                    <font size="9"/>
+                </textElement>
+                <text><![CDATA[Módulo 1 · Planificación de mantenimiento y presupuestos patrimoniales | Autor: José Alejandro Montes de Oca Tineo]]></text>
+            </staticText>
+            <textField pattern="dd/MM/yyyy HH:mm">
+                <reportElement x="620" y="10" width="168" height="18" forecolor="#F59E0B" uuid="11111111-1111-4111-8111-000000000004"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle">
+                    <font size="9" isBold="true"/>
+                </textElement>
+                <textFieldExpression><![CDATA[new java.util.Date()]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="0" y="61" width="802" height="15" forecolor="#475569" uuid="11111111-1111-4111-8111-000000000005"/>
+                <textElement verticalAlignment="Middle">
+                    <font size="8" isItalic="true"/>
+                </textElement>
+                <textFieldExpression><![CDATA["Filtros aplicados -> Estado: " + ($P{P_COD_ESTADO} == null || $P{P_COD_ESTADO}.isEmpty() ? "Todos" : $P{P_COD_ESTADO}) + " | Municipio: " + ($P{P_COD_MUNICIPIO} == null || $P{P_COD_MUNICIPIO}.isEmpty() ? "Todos" : $P{P_COD_MUNICIPIO}) + " | Parroquia: " + ($P{P_COD_PARROQUIA} == null || $P{P_COD_PARROQUIA}.isEmpty() ? "Todas" : $P{P_COD_PARROQUIA}) + " | Categoría ID: " + ($P{P_ID_CATEGORIA} == null ? "Todas" : $P{P_ID_CATEGORIA}.toString()) + " | Estado Operativo: " + ($P{P_ESTADO_OPERATIVO} == null || $P{P_ESTADO_OPERATIVO}.isEmpty() ? "Todos" : $P{P_ESTADO_OPERATIVO})]]></textFieldExpression>
+            </textField>
+        </band>
+    </title>
+
+    <columnHeader>
+        <band height="24" splitType="Stretch">
+            <rectangle>
+                <reportElement mode="Opaque" x="0" y="0" width="802" height="24" backcolor="#E2E8F0" uuid="22222222-2222-4222-8222-000000000001"/>
+                <graphicElement><pen lineWidth="0.5" lineColor="#CBD5E1"/></graphicElement>
+            </rectangle>
+            <staticText>
+                <reportElement x="4" y="2" width="160" height="20" forecolor="#1E293B" uuid="22222222-2222-4222-8222-000000000002"/>
+                <textElement verticalAlignment="Middle"><font size="8" isBold="true"/></textElement>
+                <text><![CDATA[NOMBRE DEL HITO]]></text>
+            </staticText>
+            <staticText>
+                <reportElement x="166" y="2" width="180" height="20" forecolor="#1E293B" uuid="22222222-2222-4222-8222-000000000003"/>
+                <textElement verticalAlignment="Middle"><font size="8" isBold="true"/></textElement>
+                <text><![CDATA[DELIMITACIÓN TERRITORIAL]]></text>
+            </staticText>
+            <staticText>
+                <reportElement x="348" y="2" width="146" height="20" forecolor="#1E293B" uuid="22222222-2222-4222-8222-000000000004"/>
+                <textElement verticalAlignment="Middle"><font size="8" isBold="true"/></textElement>
+                <text><![CDATA[CATEGORÍAS]]></text>
+            </staticText>
+            <staticText>
+                <reportElement x="496" y="2" width="108" height="20" forecolor="#1E293B" uuid="22222222-2222-4222-8222-000000000005"/>
+                <textElement verticalAlignment="Middle"><font size="8" isBold="true"/></textElement>
+                <text><![CDATA[ESTADO OPERATIVO]]></text>
+            </staticText>
+            <staticText>
+                <reportElement x="606" y="2" width="78" height="20" forecolor="#1E293B" uuid="22222222-2222-4222-8222-000000000006"/>
+                <textElement verticalAlignment="Middle"><font size="8" isBold="true"/></textElement>
+                <text><![CDATA[CONSERVACIÓN]]></text>
+            </staticText>
+            <staticText>
+                <reportElement x="686" y="2" width="54" height="20" forecolor="#1E293B" uuid="22222222-2222-4222-8222-000000000007"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"><font size="8" isBold="true"/></textElement>
+                <text><![CDATA[L. ACCESO]]></text>
+            </staticText>
+            <staticText>
+                <reportElement x="742" y="2" width="56" height="20" forecolor="#1E293B" uuid="22222222-2222-4222-8222-000000000008"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"><font size="8" isBold="true"/></textElement>
+                <text><![CDATA[ELEV (msnm)]]></text>
+            </staticText>
+        </band>
+    </columnHeader>
+
+    <detail>
+        <band height="22" splitType="Stretch">
+            <textField textAdjust="StretchHeight">
+                <reportElement x="4" y="2" width="160" height="18" uuid="33333333-3333-4333-8333-000000000001"/>
+                <textElement verticalAlignment="Middle"><font size="8" isBold="true"/></textElement>
+                <textFieldExpression><![CDATA[$F{nombre_hito}]]></textFieldExpression>
+            </textField>
+            <textField textAdjust="StretchHeight">
+                <reportElement x="166" y="2" width="180" height="18" forecolor="#334155" uuid="33333333-3333-4333-8333-000000000002"/>
+                <textElement verticalAlignment="Middle"><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[$F{delimitacion_territorial}]]></textFieldExpression>
+            </textField>
+            <textField textAdjust="StretchHeight">
+                <reportElement x="348" y="2" width="146" height="18" forecolor="#475569" uuid="33333333-3333-4333-8333-000000000003"/>
+                <textElement verticalAlignment="Middle"><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[$F{categorias_lista}]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="496" y="2" width="108" height="18" uuid="33333333-3333-4333-8333-000000000004"/>
+                <textElement verticalAlignment="Middle"><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[$F{estado_operativo}]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="606" y="2" width="78" height="18" uuid="33333333-3333-4333-8333-000000000005"/>
+                <textElement verticalAlignment="Middle"><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[$F{estado_conservacion}]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="686" y="2" width="54" height="18" uuid="33333333-3333-4333-8333-000000000006"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[$F{libre_acceso_texto}]]></textFieldExpression>
+            </textField>
+            <textField pattern="#,##0.00">
+                <reportElement x="742" y="2" width="56" height="18" uuid="33333333-3333-4333-8333-000000000007"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[$F{elevacion}]]></textFieldExpression>
+            </textField>
+            <line>
+                <reportElement positionType="Float" x="0" y="21" width="802" height="1" forecolor="#E2E8F0" uuid="33333333-3333-4333-8333-000000000008"/>
+            </line>
+        </band>
+    </detail>
+
+    <pageFooter>
+        <band height="20" splitType="Stretch">
+            <staticText>
+                <reportElement x="0" y="2" width="480" height="16" forecolor="#64748B" uuid="44444444-4444-4444-8444-000000000001"/>
+                <textElement verticalAlignment="Middle"><font size="8"/></textElement>
+                <text><![CDATA[UCAB · Sistemas de Bases de Datos · Rutas Venezuela (Reporte JasperReports M1)]]></text>
+            </staticText>
+            <textField>
+                <reportElement x="650" y="2" width="110" height="16" forecolor="#64748B" uuid="44444444-4444-4444-8444-000000000002"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"><font size="8"/></textElement>
+                <textFieldExpression><![CDATA["Página " + $V{PAGE_NUMBER}]]></textFieldExpression>
+            </textField>
+            <textField evaluationTime="Report">
+                <reportElement x="760" y="2" width="42" height="16" forecolor="#64748B" uuid="44444444-4444-4444-8444-000000000003"/>
+                <textElement verticalAlignment="Middle"><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[" de " + $V{PAGE_NUMBER}]]></textFieldExpression>
+            </textField>
+        </band>
+    </pageFooter>
+
+    <summary>
+        <band height="42" splitType="Stretch">
+            <rectangle>
+                <reportElement mode="Opaque" x="0" y="6" width="802" height="32" backcolor="#F1F5F9" uuid="55555555-5555-4555-8555-000000000001"/>
+                <graphicElement><pen lineWidth="0.5" lineColor="#94A3B8"/></graphicElement>
+            </rectangle>
+            <textField>
+                <reportElement x="12" y="12" width="150" height="20" uuid="55555555-5555-4555-8555-000000000002"/>
+                <textElement verticalAlignment="Middle"><font size="9" isBold="true"/></textElement>
+                <textFieldExpression><![CDATA["Total Hitos: " + ($V{V_TOTAL_HITOS} == null ? 0 : $V{V_TOTAL_HITOS})]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="170" y="12" width="150" height="20" forecolor="#047857" uuid="55555555-5555-4555-8555-000000000003"/>
+                <textElement verticalAlignment="Middle"><font size="9" isBold="true"/></textElement>
+                <textFieldExpression><![CDATA["Disponibles: " + ($V{V_DISPONIBLES} == null ? 0 : $V{V_DISPONIBLES})]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="330" y="12" width="155" height="20" forecolor="#B45309" uuid="55555555-5555-4555-8555-000000000004"/>
+                <textElement verticalAlignment="Middle"><font size="9" isBold="true"/></textElement>
+                <textFieldExpression><![CDATA["En restauración: " + ($V{V_EN_RESTAURACION} == null ? 0 : $V{V_EN_RESTAURACION})]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="495" y="12" width="160" height="20" forecolor="#B91C1C" uuid="55555555-5555-4555-8555-000000000005"/>
+                <textElement verticalAlignment="Middle"><font size="9" isBold="true"/></textElement>
+                <textFieldExpression><![CDATA["Deteriorados/Críticos: " + ($V{V_ALERTA_CONSERVACION} == null ? 0 : $V{V_ALERTA_CONSERVACION})]]></textFieldExpression>
+            </textField>
+            <textField pattern="#,##0.00">
+                <reportElement x="660" y="12" width="132" height="20" forecolor="#1E3A8A" uuid="55555555-5555-4555-8555-000000000006"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"><font size="9" isBold="true"/></textElement>
+                <textFieldExpression><![CDATA["Elev. Prom: " + ($V{V_PROMEDIO_ELEVACION} == null ? "0.00" : String.format("%.2f", $V{V_PROMEDIO_ELEVACION})) + " m"]]></textFieldExpression>
+            </textField>
+        </band>
+    </summary>
+</jasperReport>

@@ -141,3 +141,44 @@ docker compose down -v && docker compose up -d
 - **Modelo Relacional y Restricciones LPO:** [`docs/01_modelo_relacional_y_correcciones_er.md`](./docs/01_modelo_relacional_y_correcciones_er.md)
 - **Plan de Trabajo Paralelo (3 integrantes):** [`docs/02_plan_equipo_segunda_entrega.md`](./docs/02_plan_equipo_segunda_entrega.md)
 - **Servidor MCP local para PostgreSQL:** [`tools/postgres_mcp_server.py`](./tools/postgres_mcp_server.py) y plantilla [`mcp_config.example.json`](./mcp_config.example.json) (solo lectura por defecto mediante `MCP_ALLOW_WRITE=false`; expone `pg_query`, `pg_list_tables`, `pg_describe_table` y `pg_list_routines`).
+
+---
+
+## 7. Ejecución de la Aplicación Web (Módulo 1), Verificación y Reportes Jaspersoft
+
+> **Responsable Módulo 1:** José Alejandro Montes de Oca Tineo — C.I. 31.066.053
+
+### A. Entorno Virtual Python (ubicado en el repositorio) y Arranque del Servidor
+
+Con el contenedor Docker PostgreSQL en ejecución (`docker compose up -d`), crea el entorno virtual dentro de `backend/.venv` (sin caché en disco para ahorrar espacio):
+
+```powershell
+python -m venv --system-site-packages .\backend\.venv
+.\backend\.venv\Scripts\pip.exe install --no-cache-dir -r .\backend\requirements.txt
+```
+
+Para iniciar el servidor FastAPI (que sirve la API REST y los archivos estáticos ES6 de `frontend/` en el mismo puerto):
+
+```powershell
+cd backend
+.\.venv\Scripts\uvicorn.exe app.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+Luego abre en el navegador:
+- **Aplicación Web (Módulo 1 completo):** `http://localhost:8000/`
+- **Documentación interactiva OpenAPI/Swagger:** `http://localhost:8000/docs`
+
+### B. Scripts de Verificación Automatizada (BD + Triggers + Seguridad + API)
+
+- **Carga de scripts SQL M1, pruebas de triggers diferidos, PL/pgSQL, cuentas por rol y consulta JRXML:**
+  ```powershell
+  python .\tools\verify_db_m1.py
+  ```
+- **Pruebas end-to-end de la API FastAPI y entrega del Frontend:**
+  ```powershell
+  .\backend\.venv\Scripts\python.exe .\tools\verify_api_m1.py
+  ```
+
+### C. Reporte Estratégico en Jaspersoft Studio
+
+La plantilla lista para compilar e imprimir en PDF/HTML/XLSX está en [`reports/01_m1_inventario_patrimonial.jrxml`](./reports/01_m1_inventario_patrimonial.jrxml). Consulta la guía paso a paso de instalación, configuración del conector JDBC de PostgreSQL y ejecución con parámetros en [`docs/03_guia_jaspersoft.md`](./docs/03_guia_jaspersoft.md).
