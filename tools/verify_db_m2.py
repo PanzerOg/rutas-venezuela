@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import os
 import re
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import psycopg2
@@ -317,6 +318,70 @@ def check_plpgsql_and_queries() -> None:
         conn.close()
 
 
+def check_jrxml_report() -> None:
+    print("\n--- 5. Validación de Plantilla Jaspersoft (.jrxml) con usuario usr_reportes ---")
+    jrxml_path = REPO_ROOT / "reports/02_m2_conectividad_aforo_transbordos.jrxml"
+    assert jrxml_path.exists(), f"Falta plantilla JRXML: {jrxml_path}"
+    raw = jrxml_path.read_text(encoding="utf-8")
+    assert "\r\n" not in raw, "El archivo .jrxml contiene CRLF (debe ser LF)."
+    assert "Andrea Valentina Gamarra Rengifo - C.I. 28.492.138" in raw, "Falta autoría en el .jrxml"
+
+    root = ET.fromstring(raw)
+    ns = {"jr": "http://jasperreports.sourceforge.net/jasperreports"}
+    q_el = root.find("jr:queryString", ns)
+    assert q_el is not None and q_el.text, "Falta <queryString> en el .jrxml"
+    jr_sql = q_el.text.strip()
+
+    # Verificar reglas de cátedra sobre el SQL embebido del .jrxml
+    assert not re.search(r"\bSELECT\s+(\w+\.)?\*", jr_sql, flags=re.IGNORECASE), "SELECT * prohibido en JRXML"
+    assert not re.search(r"\bFROM\s*\(\s*SELECT\b", jr_sql, flags=re.IGNORECASE), "FROM (SELECT ...) prohibido en JRXML"
+    assert not re.search(
+        r"\bSELECT\b(?:(?!\bFROM\b)[^;])*\(\s*SELECT\b",
+        jr_sql,
+        flags=re.IGNORECASE | re.DOTALL,
+    ), "Subconsulta en SELECT prohibida en JRXML"
+
+    # Verificar parámetros esperados
+    param_names = {p.attrib.get("name") for p in root.findall("jr:parameter", ns)}
+    for expected_p in ("P_COD_MODO", "P_NIVEL_ACCESIBILIDAD", "P_ESTADO_DISPONIBILIDAD"):
+        assert expected_p in param_names, f"Falta parámetro {expected_p} en .jrxml"
+
+    # Traducir placeholders $P{...} a %(...)s para ejecutar la consulta real con usr_reportes
+    pg_sql = re.sub(r"\$P\{(\w+)\}", r"%(\1)s", jr_sql)
+
+    with psycopg2.connect(
+        host=DB_CFG["host"],
+        port=DB_CFG["port"],
+        dbname=DB_CFG["dbname"],
+        user="usr_reportes",
+        password="rutas_reportes_2026",
+    ) as conn:
+        with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+            # 1) Sin filtros
+            cur.execute(pg_sql, {"P_COD_MODO": None, "P_NIVEL_ACCESIBILIDAD": None, "P_ESTADO_DISPONIBILIDAD": None})
+            rows_all = cur.fetchall()
+            assert len(rows_all) == 9, f"Sin filtros esperaba 9 paradas, obtuvo {len(rows_all)}"
+            print(f"  [PASS] JRXML sin filtros (usr_reportes) -> {len(rows_all)} paradas")
+
+            # 2) Filtro P_COD_MODO = 'MET'
+            cur.execute(pg_sql, {"P_COD_MODO": "MET", "P_NIVEL_ACCESIBILIDAD": None, "P_ESTADO_DISPONIBILIDAD": None})
+            rows_met = cur.fetchall()
+            assert len(rows_met) == 3 and all(r["cod_modo"] == "MET" for r in rows_met)
+            print(f"  [PASS] JRXML P_COD_MODO='MET' -> {len(rows_met)} paradas de Metro")
+
+            # 3) Filtro P_NIVEL_ACCESIBILIDAD = 4
+            cur.execute(pg_sql, {"P_COD_MODO": None, "P_NIVEL_ACCESIBILIDAD": 4, "P_ESTADO_DISPONIBILIDAD": None})
+            rows_acc = cur.fetchall()
+            assert len(rows_acc) == 8 and all(int(r["nivel_accesibilidad"]) >= 4 for r in rows_acc)
+            print(f"  [PASS] JRXML P_NIVEL_ACCESIBILIDAD=4 -> {len(rows_acc)} paradas accesibles")
+
+            # 4) Filtro P_ESTADO_DISPONIBILIDAD = 'En mantenimiento'
+            cur.execute(pg_sql, {"P_COD_MODO": None, "P_NIVEL_ACCESIBILIDAD": None, "P_ESTADO_DISPONIBILIDAD": "En mantenimiento"})
+            rows_mnt = cur.fetchall()
+            assert len(rows_mnt) == 1 and rows_mnt[0]["cod_terminal"] == "BUS-CCS-BAR"
+            print(f"  [PASS] JRXML P_ESTADO_DISPONIBILIDAD='En mantenimiento' -> 1 parada ({rows_mnt[0]['cod_terminal']}, vía: {rows_mnt[0]['estado_via_adyacente']})")
+
+
 def main() -> None:
     print("============================================================================")
     print("VERIFICACIÓN INTEGRAL DE BASE DE DATOS — MÓDULO 2 (Andrea Gamarra)")
@@ -325,7 +390,8 @@ def main() -> None:
     check_counts_and_derived()
     check_dcl_security()
     check_plpgsql_and_queries()
-    print("\n[SUCCESS] TODAS LAS VERIFICACIONES DE BASE DE DATOS DEL MÓDULO 2 PASARON AL 100%.")
+    check_jrxml_report()
+    print("\n[SUCCESS] TODAS LAS VERIFICACIONES DE BASE DE DATOS Y JASPERSOFT M2 PASARON AL 100%.")
 
 
 if __name__ == "__main__":
