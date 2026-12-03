@@ -77,12 +77,27 @@
 
             <!-- Ganchos limpios para integración sin conflictos de M2 (Andrea) y M3 (Leonardo) -->
             <div id="nav-hook-m2" class="pt-4">
-                <p class="px-6 pt-2 pb-1 text-xs uppercase tracking-wider text-blue-400 font-semibold">
+                <p class="px-6 pt-2 pb-1 text-xs uppercase tracking-wider text-blue-300 font-semibold">
                     Módulo 2 · Infraestructura (Andrea)
                 </p>
-                <div class="px-6 py-2 text-xs text-blue-300/70 italic flex items-center">
-                    <i class="fa-solid fa-route w-6 text-center mr-2"></i> Integración pendiente por módulo
-                </div>
+                <button data-route="m2-vias" class="nav-btn w-full flex items-center text-left px-6 py-2.5 text-sm hover:bg-blue-800 transition-colors">
+                    <i class="fa-solid fa-road w-6 text-center mr-2 text-blue-200"></i> Red Vial (RF-CRUD-05)
+                </button>
+                <button data-route="m2-paradas" class="nav-btn w-full flex items-center text-left px-6 py-2.5 text-sm hover:bg-blue-800 transition-colors">
+                    <i class="fa-solid fa-bus-simple w-6 text-center mr-2 text-blue-200"></i> Paradas Transp. (RF-CRUD-06)
+                </button>
+                <button data-route="m2-rutas" class="nav-btn w-full flex items-center text-left px-6 py-2.5 text-sm hover:bg-blue-800 transition-colors">
+                    <i class="fa-solid fa-route w-6 text-center mr-2 text-blue-200"></i> Rutas e Itinerarios (RF-CRUD-07)
+                </button>
+                <button data-route="m2-historiales" class="nav-btn w-full flex items-center text-left px-6 py-2.5 text-sm hover:bg-blue-800 transition-colors">
+                    <i class="fa-solid fa-clock-rotate-left w-6 text-center mr-2 text-blue-200"></i> Historiales (RF-CRUD-08)
+                </button>
+                <button data-route="m2-ruteo-inclusivo" class="nav-btn w-full flex items-center text-left px-6 py-2.5 text-sm hover:bg-blue-800 transition-colors">
+                    <i class="fa-solid fa-wheelchair-move w-6 text-center mr-2 text-blue-200"></i> Ruteo Inclusivo (RF-VA-02)
+                </button>
+                <button data-route="m2-reportes" class="nav-btn w-full flex items-center text-left px-6 py-2.5 text-sm hover:bg-blue-800 transition-colors">
+                    <i class="fa-solid fa-table-cells w-6 text-center mr-2 text-blue-200"></i> Reporte y Consultas M2
+                </button>
             </div>
 
             <div id="nav-hook-m3" class="pt-2">

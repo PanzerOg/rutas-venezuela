@@ -8,6 +8,7 @@
  */
 import { apiGet, escapeHtml } from "./api.js";
 import { renderM1Route } from "./modules/m1_patrimonio.js";
+import { renderM2Route } from "./modules/m2_infraestructura.js";
 
 const ROUTE_META = {
     "m1-territorio": {
@@ -29,6 +30,30 @@ const ROUTE_META = {
     "m1-reportes": {
         title: "Módulo 1 · Reporte Estratégico y Consulta Patrimonial",
         subtitle: "Inventario Patrimonial y Estado de Conservación + Monumentos Fines de Semana",
+    },
+    "m2-vias": {
+        title: "Módulo 2 · Red de Tramos Viales y Catálogos (RF-CRUD-05)",
+        subtitle: "Tramos viales con desnivel y pendiente dinámicos, condiciones de terreno y modos admitidos",
+    },
+    "m2-paradas": {
+        title: "Módulo 2 · Paradas de Transporte (RF-CRUD-06)",
+        subtitle: "Modalidad normalizada, equipamiento inclusivo, Adyacente_A, Cerca_De y Sirve_A",
+    },
+    "m2-rutas": {
+        title: "Módulo 2 · Rutas Turísticas e Itinerarios (RF-CRUD-07)",
+        subtitle: "Rutas fijas/dinámicas, secuenciación continua (RR-M2-02) y tiempo acumulado dinámico",
+    },
+    "m2-historiales": {
+        title: "Módulo 2 · Historiales de Recorrido (RF-CRUD-08)",
+        subtitle: "Seguimiento cronológico paso a paso (TG_VALIDAR_HISTORIAL_PASO) y duración real derivada",
+    },
+    "m2-ruteo-inclusivo": {
+        title: "Módulo 2 · Motor de Ruteo Inclusivo (RF-VA-02)",
+        subtitle: "Generación inteligente de rutas dinámicas accesibles (SP_GENERAR_RUTA_ACCESIBLE)",
+    },
+    "m2-reportes": {
+        title: "Módulo 2 · Reporte Estratégico y Consultas Complejas",
+        subtitle: "Matriz de Conectividad y Aforo de Transbordos + Transbordo 5 km + Movilidad Accesible",
     },
 };
 
@@ -116,12 +141,17 @@ export function navigateTo(route) {
     document.getElementById("header-subtitle").textContent = meta.subtitle;
 
     const main = document.getElementById("main-content");
-    renderM1Route(validRoute, main, {
+    const routeCtx = {
         showToast,
         openModal,
         closeModal,
         refreshHealth: checkHealth,
-    });
+    };
+    if (validRoute.startsWith("m2-")) {
+        renderM2Route(validRoute, main, routeCtx);
+    } else {
+        renderM1Route(validRoute, main, routeCtx);
+    }
 }
 
 document.addEventListener("DOMContentLoaded", () => {
