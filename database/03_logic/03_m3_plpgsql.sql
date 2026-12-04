@@ -420,14 +420,19 @@ CREATE TRIGGER TG_VERIFICAR_EVALUACION BEFORE INSERT OR UPDATE ON Evaluacion_Exp
     FOR EACH ROW EXECUTE FUNCTION FN_M3_VALIDAR_EVALUACION();
 
 CREATE OR REPLACE FUNCTION FN_M3_COMPETENCIA_INCIDENCIA(p_ente INTEGER, p_elemento INTEGER) RETURNS BOOLEAN
-LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public AS $$
-    SELECT NOT EXISTS (
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog, public AS $$
+BEGIN
+    IF NOT EXISTS (
         SELECT 1 FROM Hito_Turistico h JOIN Tutela t USING (cod_estado, cod_municipio, cod_parroquia, nombre_hito)
         WHERE h.id_elem_afectable = p_elemento
-    ) OR EXISTS (
+    ) THEN
+        RETURN TRUE;
+    END IF;
+    RETURN EXISTS (
         SELECT 1 FROM Hito_Turistico h JOIN Tutela t USING (cod_estado, cod_municipio, cod_parroquia, nombre_hito)
         WHERE h.id_elem_afectable = p_elemento AND t.id_usuario = p_ente
     );
+END;
 $$;
 
 CREATE OR REPLACE FUNCTION FN_M3_VALIDAR_INCIDENCIA() RETURNS TRIGGER

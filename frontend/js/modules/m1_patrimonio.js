@@ -9,7 +9,7 @@
  *              y Reporte Estratégico + Consulta Fines de Semana.
  * ============================================================================
  */
-import { apiDelete, apiGet, apiPost, apiPut, buildQuery, escapeHtml } from "../api.js";
+import { apiDelete, apiDownload, apiGet, apiPost, apiPut, escapeHtml } from "../api.js";
 import { createDataTable } from "../components/dataTable.js";
 
 const ESTADOS_OPERATIVOS = [
@@ -180,6 +180,7 @@ export function renderM1Route(route, container, ctx) {
  * SUB-VISTA 1: TERRITORIO JERÁRQUICO (RF-CRUD-01)
  * ==========================================================================*/
 async function renderTerritorio(container, ctx) {
+    const canEdit = ctx.profile?.perfil === "Admin";
     let activeTab = "estados";
     let catalogs = await fetchCatalogs();
     let tableApi = null;
@@ -189,9 +190,11 @@ async function renderTerritorio(container, ctx) {
             <div class="flex flex-wrap items-center justify-between gap-4">
                 <div>
                     <h3 class="text-xl font-bold text-gray-800">División Político-Territorial de Venezuela</h3>
-                    <p class="text-sm text-gray-500">Jerarquía Estado &rarr; Municipio &rarr; Parroquia con claves compuestas y homonimia territorial.</p>
+                    <p class="text-sm text-gray-500">Jerarquía Estado &rarr; Municipio &rarr; Parroquia con claves compuestas y homonimia territorial.${
+                        canEdit ? "" : ' <span class="ml-2 px-2 py-0.5 text-xs rounded bg-gray-100 text-gray-600 border">Modo solo lectura</span>'
+                    }</p>
                 </div>
-                <button id="m1-ter-new-btn" class="px-4 py-2 bg-secondary text-white rounded-lg font-medium hover:bg-emerald-600 shadow-sm text-sm">
+                <button id="m1-ter-new-btn" class="${canEdit ? "" : "hidden "}px-4 py-2 bg-secondary text-white rounded-lg font-medium hover:bg-emerald-600 shadow-sm text-sm">
                     <i class="fa-solid fa-plus mr-1.5"></i> Nuevo Registro
                 </button>
             </div>
@@ -443,7 +446,7 @@ async function renderTerritorio(container, ctx) {
                     { key: "cod_estado", label: "Código", sortable: true, cellClass: "font-mono font-semibold text-primary" },
                     { key: "nombre_estado", label: "Estado", sortable: true },
                 ],
-                actions: [
+                actions: canEdit ? [
                     {
                         label: "Editar",
                         icon: "fa-solid fa-pen",
@@ -466,7 +469,7 @@ async function renderTerritorio(container, ctx) {
                             }
                         },
                     },
-                ],
+                ] : [],
             });
         } else if (tab === "municipios") {
             newBtn.innerHTML = '<i class="fa-solid fa-plus mr-1.5"></i> Nuevo Municipio';
@@ -493,7 +496,7 @@ async function renderTerritorio(container, ctx) {
                     { key: "cod_municipio", label: "Cód. Mun.", sortable: true, cellClass: "font-mono font-semibold text-primary" },
                     { key: "nombre_municipio", label: "Municipio", sortable: true },
                 ],
-                actions: [
+                actions: canEdit ? [
                     {
                         label: "Editar",
                         icon: "fa-solid fa-pen",
@@ -518,7 +521,7 @@ async function renderTerritorio(container, ctx) {
                             }
                         },
                     },
-                ],
+                ] : [],
             });
         } else {
             newBtn.innerHTML = '<i class="fa-solid fa-plus mr-1.5"></i> Nueva Parroquia';
@@ -558,7 +561,7 @@ async function renderTerritorio(container, ctx) {
                             `<span class="px-2 py-0.5 text-xs rounded bg-slate-100 text-slate-700 border">${escapeHtml(r.tipo_demarcacion)}</span>`,
                     },
                 ],
-                actions: [
+                actions: canEdit ? [
                     {
                         label: "Editar",
                         icon: "fa-solid fa-pen",
@@ -583,7 +586,7 @@ async function renderTerritorio(container, ctx) {
                             }
                         },
                     },
-                ],
+                ] : [],
             });
         }
     }
@@ -604,6 +607,9 @@ async function renderTerritorio(container, ctx) {
  * SUB-VISTA 2: HITOS TURÍSTICOS Y FICHA INTEGRAL (RF-CRUD-02)
  * ==========================================================================*/
 async function renderHitos(container, ctx) {
+    const perfil = ctx.profile?.perfil || "Visitante";
+    const canEditPatrimonio = perfil === "Admin" || perfil === "Ente";
+    const canEditCat = perfil === "Admin";
     let catalogs = await fetchCatalogs();
     let tableApi = null;
 
@@ -612,13 +618,15 @@ async function renderHitos(container, ctx) {
             <div class="flex flex-wrap items-center justify-between gap-4">
                 <div>
                     <h3 class="text-xl font-bold text-gray-800">Catálogo de Hitos Turísticos y Patrimoniales</h3>
-                    <p class="text-sm text-gray-500">Registro transaccional vía SP_REGISTRAR_HITO_COMPLETO, validación diferida RR-M1-02 / RR-M1-04 y Ficha Integral.</p>
+                    <p class="text-sm text-gray-500">Registro transaccional vía SP_REGISTRAR_HITO_COMPLETO, validación diferida RR-M1-02 / RR-M1-04 y Ficha Integral.${
+                        canEditPatrimonio ? "" : ' <span class="ml-2 px-2 py-0.5 text-xs rounded bg-gray-100 text-gray-600 border">Modo consulta</span>'
+                    }</p>
                 </div>
                 <div class="flex items-center space-x-2">
-                    <button id="m1-cat-btn" class="px-3 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-100 text-sm font-medium">
+                    <button id="m1-cat-btn" class="${canEditCat ? "" : "hidden "}px-3 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-100 text-sm font-medium">
                         <i class="fa-solid fa-tags mr-1.5 text-primary"></i> Categorías (${catalogs.categorias.length})
                     </button>
-                    <button id="m1-hito-new-btn" class="px-4 py-2 bg-secondary text-white rounded-lg hover:bg-emerald-600 shadow-sm text-sm font-medium">
+                    <button id="m1-hito-new-btn" class="${canEditPatrimonio ? "" : "hidden "}px-4 py-2 bg-secondary text-white rounded-lg hover:bg-emerald-600 shadow-sm text-sm font-medium">
                         <i class="fa-solid fa-plus mr-1.5"></i> Nuevo Hito (SP Atómico)
                     </button>
                 </div>
@@ -988,7 +996,7 @@ async function renderHitos(container, ctx) {
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <h5 class="font-semibold text-gray-800"><i class="fa-solid fa-tags text-primary mr-1.5"></i> Categorías (RR-M1-04)</h5>
                                 ${
-                                    unusedCats.length > 0
+                                    canEditPatrimonio && unusedCats.length > 0
                                         ? `<div class="flex items-center space-x-2">
                                             <select id="ficha-add-cat-sel" class="text-xs border rounded px-2 py-1 bg-white">
                                                 ${unusedCats.map((c) => `<option value="${c.id_categoria}">${escapeHtml(c.nombre_categoria)}</option>`).join("")}
@@ -1004,7 +1012,11 @@ async function renderHitos(container, ctx) {
                                         (c) => `
                                         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs bg-blue-50 text-primary border border-blue-200">
                                             ${escapeHtml(c.nombre_categoria)}
-                                            <button type="button" data-del-cat="${c.id_categoria}" title="Quitar categoría" class="text-blue-400 hover:text-red-600 font-bold">&times;</button>
+                                            ${
+                                                canEditPatrimonio
+                                                    ? `<button type="button" data-del-cat="${c.id_categoria}" title="Quitar categoría" class="text-blue-400 hover:text-red-600 font-bold">&times;</button>`
+                                                    : ""
+                                            }
                                         </span>`
                                     )
                                     .join("")}
@@ -1210,12 +1222,14 @@ async function renderHitos(container, ctx) {
             {
                 label: "Editar",
                 icon: "fa-solid fa-pen",
+                visible: () => canEditPatrimonio,
                 className: "px-2.5 py-1 text-xs rounded border border-blue-200 text-primary hover:bg-blue-50",
                 onClick: (r) => openEditHitoModal(r),
             },
             {
                 label: "Eliminar",
                 icon: "fa-solid fa-trash",
+                visible: () => canEditPatrimonio,
                 className: "px-2.5 py-1 text-xs rounded border border-red-200 text-red-600 hover:bg-red-50",
                 onClick: async (r) => {
                     if (!confirm(`¿Eliminar el hito "${r.nombre_hito}" de ${r.nombre_parroquia}?`)) return;
@@ -1246,6 +1260,7 @@ async function renderHitos(container, ctx) {
  * SUB-VISTA 3: HORARIOS Y EVENTOS CULTURALES (RF-CRUD-04)
  * ==========================================================================*/
 async function renderHorariosEventos(container, ctx) {
+    const canEdit = ctx.profile?.perfil === "Admin" || ctx.profile?.perfil === "Ente";
     let activeTab = "horarios";
     let catalogs = await fetchCatalogs();
     let tableApi = null;
@@ -1255,9 +1270,11 @@ async function renderHorariosEventos(container, ctx) {
             <div class="flex flex-wrap items-center justify-between gap-4">
                 <div>
                     <h3 class="text-xl font-bold text-gray-800">Horarios de Visita y Agenda Cultural</h3>
-                    <p class="text-sm text-gray-500">Validación en vivo de solapamientos de turnos, regla RR-M1-02 y regla RN-M1-05 (hitos cerrados).</p>
+                    <p class="text-sm text-gray-500">Validación en vivo de solapamientos de turnos, regla RR-M1-02 y regla RN-M1-05 (hitos cerrados).${
+                        canEdit ? "" : ' <span class="ml-2 px-2 py-0.5 text-xs rounded bg-gray-100 text-gray-600 border">Modo consulta</span>'
+                    }</p>
                 </div>
-                <div class="flex flex-wrap items-center gap-2">
+                <div class="${canEdit ? "flex " : "hidden "}flex-wrap items-center gap-2">
                     <button id="m1-demo-rule-btn" class="px-3 py-2 bg-amber-50 border border-amber-300 text-amber-800 rounded-lg hover:bg-amber-100 text-xs font-semibold">
                         <i class="fa-solid fa-flask mr-1"></i> Probar Regla de Trigger
                     </button>
@@ -1601,7 +1618,7 @@ async function renderHorariosEventos(container, ctx) {
                         render: (r) => escapeHtml(String(r.hora_cierre).slice(0, 5)),
                     },
                 ],
-                actions: [
+                actions: canEdit ? [
                     {
                         label: "Editar",
                         icon: "fa-solid fa-pen",
@@ -1630,7 +1647,7 @@ async function renderHorariosEventos(container, ctx) {
                             }
                         },
                     },
-                ],
+                ] : [],
             });
         } else {
             newBtn.innerHTML = '<i class="fa-solid fa-plus mr-1.5"></i> Programar Evento (SP)';
@@ -1678,7 +1695,7 @@ async function renderHorariosEventos(container, ctx) {
                                 : '<span class="text-xs italic text-gray-400">Sin sede adscrita</span>',
                     },
                 ],
-                actions: [
+                actions: canEdit ? [
                     {
                         label: "Adscribir Sede",
                         icon: "fa-solid fa-location-crosshairs",
@@ -1706,7 +1723,7 @@ async function renderHorariosEventos(container, ctx) {
                             }
                         },
                     },
-                ],
+                ] : [],
             });
         }
     }
@@ -1806,6 +1823,7 @@ function renderCompassSVG(items) {
 }
 
 async function renderRAVisor(container, ctx) {
+    const canEdit = ctx.profile?.perfil === "Admin" || ctx.profile?.perfil === "Ente";
     let activeTab = "anclajes";
     let catalogs = await fetchCatalogs();
     let tableApi = null;
@@ -1868,7 +1886,7 @@ async function renderRAVisor(container, ctx) {
                             <i class="fa-solid fa-cubes mr-1.5"></i> Catálogo de Recursos 3D
                         </button>
                     </div>
-                    <button id="m1-ra-new-btn" class="px-4 py-2 bg-secondary text-white rounded-lg hover:bg-emerald-600 shadow-sm text-sm font-medium">
+                    <button id="m1-ra-new-btn" class="${canEdit ? "" : "hidden "}px-4 py-2 bg-secondary text-white rounded-lg hover:bg-emerald-600 shadow-sm text-sm font-medium">
                         <i class="fa-solid fa-plus mr-1.5"></i> Nuevo Anclaje RA
                     </button>
                 </div>
@@ -2171,7 +2189,7 @@ async function renderRAVisor(container, ctx) {
                         render: (r) => `<span class="font-mono text-xs font-semibold">${r.radio_activacion_m} m</span>`,
                     },
                 ],
-                actions: [
+                actions: canEdit ? [
                     {
                         label: "Editar",
                         icon: "fa-solid fa-pen",
@@ -2194,7 +2212,7 @@ async function renderRAVisor(container, ctx) {
                             }
                         },
                     },
-                ],
+                ] : [],
             });
         } else {
             newBtn.innerHTML = '<i class="fa-solid fa-plus mr-1.5"></i> Nuevo Recurso 3D';
@@ -2215,7 +2233,7 @@ async function renderRAVisor(container, ctx) {
                     { key: "tipo_recurso", label: "Tipo", sortable: true },
                     { key: "descripcion", label: "Descripción", sortable: false },
                 ],
-                actions: [
+                actions: canEdit ? [
                     {
                         label: "Editar",
                         icon: "fa-solid fa-pen",
@@ -2238,7 +2256,7 @@ async function renderRAVisor(container, ctx) {
                             }
                         },
                     },
-                ],
+                ] : [],
             });
         }
     }
@@ -2259,6 +2277,7 @@ async function renderRAVisor(container, ctx) {
  * SUB-VISTA 5: REPORTE ESTRATÉGICO M1 + CONSULTA PATRIMONIAL FINES DE SEMANA
  * ==========================================================================*/
 async function renderReportes(container, ctx) {
+    const canSeeStrategicReport = ctx.profile?.perfil === "Admin" || ctx.profile?.perfil === "Ente";
     const catalogs = await fetchCatalogs();
 
     container.innerHTML = `
@@ -2268,26 +2287,28 @@ async function renderReportes(container, ctx) {
                 <p class="text-xs text-gray-600">Responsable Módulo 1: José Alejandro Montes de Oca Tineo (C.I. 31.066.053) · Generado desde vista VW_M1_INVENTARIO_PATRIMONIAL</p>
             </div>
 
-            <div class="flex flex-wrap items-center justify-between gap-4 no-print">
-                <div>
-                    <h3 class="text-xl font-bold text-gray-800">Reporte Estratégico: Inventario Patrimonial y Conservación</h3>
-                    <p class="text-sm text-gray-500">KPIs en vivo vía <code>FN_RESUMEN_CONSERVACION_ESTADO</code> · Plantilla Jaspersoft: <code>reports/01_m1_inventario_patrimonial.jrxml</code></p>
-                </div>
-                <div class="flex items-center space-x-2">
-                    <button id="rep-csv-btn" class="px-4 py-2 bg-secondary text-white rounded-lg hover:bg-emerald-600 shadow-sm text-sm font-medium">
-                        <i class="fa-solid fa-file-csv mr-1.5"></i> Exportar CSV
-                    </button>
-                    <button id="rep-print-btn" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-blue-900 shadow-sm text-sm font-medium">
-                        <i class="fa-solid fa-print mr-1.5"></i> Imprimir / PDF
-                    </button>
-                </div>
-            </div>
-
-            <!-- Tarjetas KPI -->
-            <div id="rep-kpis" class="grid grid-cols-2 md:grid-cols-4 gap-4"></div>
-
-            <!-- Tabla del Reporte Estratégico M1 -->
-            <div id="rep-main-table"></div>
+            ${
+                canSeeStrategicReport
+                    ? `<div class="flex flex-wrap items-center justify-between gap-4 no-print">
+                        <div>
+                            <h3 class="text-xl font-bold text-gray-800">Reporte Estratégico: Inventario Patrimonial y Conservación</h3>
+                            <p class="text-sm text-gray-500">KPIs en vivo vía <code>FN_RESUMEN_CONSERVACION_ESTADO</code> · Plantilla Jaspersoft: <code>reports/01_m1_inventario_patrimonial.jrxml</code></p>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <button id="rep-csv-btn" class="px-4 py-2 bg-secondary text-white rounded-lg hover:bg-emerald-600 shadow-sm text-sm font-medium">
+                                <i class="fa-solid fa-file-csv mr-1.5"></i> Exportar CSV
+                            </button>
+                            <button id="rep-print-btn" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-blue-900 shadow-sm text-sm font-medium">
+                                <i class="fa-solid fa-print mr-1.5"></i> Imprimir / PDF
+                            </button>
+                        </div>
+                    </div>
+                    <div id="rep-kpis" class="grid grid-cols-2 md:grid-cols-4 gap-4"></div>
+                    <div id="rep-main-table"></div>`
+                    : `<div class="p-4 rounded-xl bg-blue-50 border border-blue-200 text-sm text-primary">
+                        <i class="fa-solid fa-circle-info mr-1.5"></i> El <strong>Reporte Estratégico de Inventario y Conservación</strong> está reservado a perfiles institucionales (Ente Público / Administración). A continuación puedes consultar los monumentos disponibles para fines de semana.
+                       </div>`
+            }
 
             <!-- Consulta Patrimonial M1: Monumentos históricos no libre acceso en fines de semana -->
             <div class="space-y-3 pt-4 border-t border-gray-200">
@@ -2302,7 +2323,7 @@ async function renderReportes(container, ctx) {
 
     const kpiWrap = container.querySelector("#rep-kpis");
     function renderKPIs(k) {
-        if (!k) return;
+        if (!k || !kpiWrap) return;
         kpiWrap.innerHTML = `
             <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-xs">
                 <p class="text-xs text-gray-500 uppercase font-semibold">Total Hitos Evaluados</p>
@@ -2323,64 +2344,83 @@ async function renderReportes(container, ctx) {
         `;
     }
 
-    const repTable = createDataTable(container.querySelector("#rep-main-table"), {
-        endpoint: "/api/m1/reportes/inventario-patrimonial",
-        defaultSort: "nombre_estado",
-        searchPlaceholder: "Buscar hito, territorio o categoría en inventario...",
-        filters: [
-            {
-                key: "cod_estado",
-                label: "Estado",
-                placeholder: "Todos los estados",
-                options: catalogs.estados.map((e) => ({ value: e.cod_estado, label: e.nombre_estado })),
-            },
-            {
-                key: "id_categoria",
-                label: "Categoría",
-                placeholder: "Todas las categorías",
-                options: catalogs.categorias.map((c) => ({ value: c.id_categoria, label: c.nombre_categoria })),
-            },
-            {
-                key: "estado_operativo",
-                label: "Operatividad",
-                placeholder: "Todo estado operativo",
-                options: ESTADOS_OPERATIVOS.map((s) => ({ value: s, label: s })),
-            },
-            {
-                key: "estado_conservacion",
-                label: "Conservación",
-                placeholder: "Toda conservación",
-                options: ESTADOS_CONSERVACION.map((s) => ({ value: s, label: s })),
-            },
-        ],
-        columns: [
-            { key: "nombre_estado", label: "Estado", sortable: true },
-            {
-                key: "nombre_hito",
-                label: "Hito Turístico",
-                sortable: true,
-                render: (r) =>
-                    `<div class="font-semibold text-gray-900">${escapeHtml(r.nombre_hito)}</div><div class="text-xs text-gray-500">${escapeHtml(r.nombre_municipio)} &rsaquo; ${escapeHtml(r.nombre_parroquia)}</div>`,
-            },
-            { key: "categorias_lista", label: "Categorías", sortable: false, cellClass: "text-xs text-gray-600" },
-            {
-                key: "estado_operativo",
-                label: "Operatividad",
-                sortable: true,
-                render: (r) => badgeOperativo(r.estado_operativo),
-            },
-            {
-                key: "estado_conservacion",
-                label: "Conservación",
-                sortable: true,
-                render: (r) => badgeConservacion(r.estado_conservacion),
-            },
-            { key: "libre_acceso_texto", label: "Libre", sortable: true, cellClass: "text-center font-medium" },
-            { key: "elevacion", label: "Elev. (m)", sortable: true, cellClass: "font-mono text-xs text-right" },
-        ],
-        onData: (data) => renderKPIs(data.kpis),
-        onError: (err) => ctx.showToast(err.message, "error"),
-    });
+    let repTable = null;
+    if (canSeeStrategicReport) {
+        repTable = createDataTable(container.querySelector("#rep-main-table"), {
+            endpoint: "/api/m1/reportes/inventario-patrimonial",
+            defaultSort: "nombre_estado",
+            searchPlaceholder: "Buscar hito, territorio o categoría en inventario...",
+            filters: [
+                {
+                    key: "cod_estado",
+                    label: "Estado",
+                    placeholder: "Todos los estados",
+                    options: catalogs.estados.map((e) => ({ value: e.cod_estado, label: e.nombre_estado })),
+                },
+                {
+                    key: "id_categoria",
+                    label: "Categoría",
+                    placeholder: "Todas las categorías",
+                    options: catalogs.categorias.map((c) => ({ value: c.id_categoria, label: c.nombre_categoria })),
+                },
+                {
+                    key: "estado_operativo",
+                    label: "Operatividad",
+                    placeholder: "Todo estado operativo",
+                    options: ESTADOS_OPERATIVOS.map((s) => ({ value: s, label: s })),
+                },
+                {
+                    key: "estado_conservacion",
+                    label: "Conservación",
+                    placeholder: "Toda conservación",
+                    options: ESTADOS_CONSERVACION.map((s) => ({ value: s, label: s })),
+                },
+            ],
+            columns: [
+                { key: "nombre_estado", label: "Estado", sortable: true },
+                {
+                    key: "nombre_hito",
+                    label: "Hito Turístico",
+                    sortable: true,
+                    render: (r) =>
+                        `<div class="font-semibold text-gray-900">${escapeHtml(r.nombre_hito)}</div><div class="text-xs text-gray-500">${escapeHtml(r.nombre_municipio)} &rsaquo; ${escapeHtml(r.nombre_parroquia)}</div>`,
+                },
+                { key: "categorias_lista", label: "Categorías", sortable: false, cellClass: "text-xs text-gray-600" },
+                {
+                    key: "estado_operativo",
+                    label: "Operatividad",
+                    sortable: true,
+                    render: (r) => badgeOperativo(r.estado_operativo),
+                },
+                {
+                    key: "estado_conservacion",
+                    label: "Conservación",
+                    sortable: true,
+                    render: (r) => badgeConservacion(r.estado_conservacion),
+                },
+                { key: "libre_acceso_texto", label: "Libre", sortable: true, cellClass: "text-center font-medium" },
+                { key: "elevacion", label: "Elev. (m)", sortable: true, cellClass: "font-mono text-xs text-right" },
+            ],
+            onData: (data) => renderKPIs(data.kpis),
+            onError: (err) => ctx.showToast(err.message, "error"),
+        });
+
+        container.querySelector("#rep-csv-btn").addEventListener("click", async () => {
+            try {
+                await apiDownload(
+                    "/api/m1/reportes/inventario-patrimonial/csv",
+                    repTable.getParams(),
+                    "inventario_patrimonial_m1.csv"
+                );
+            } catch (err) {
+                ctx.showToast(err.message, "error");
+            }
+        });
+
+        container.querySelector("#rep-print-btn").addEventListener("click", () => {
+            window.print();
+        });
+    }
 
     createDataTable(container.querySelector("#rep-fds-table"), {
         endpoint: "/api/m1/consultas/patrimonial-fds",
@@ -2427,14 +2467,5 @@ async function renderReportes(container, ctx) {
                     `<span class="font-mono text-xs">${escapeHtml(String(r.hora_apertura).slice(0, 5))} - ${escapeHtml(String(r.hora_cierre).slice(0, 5))}</span>`,
             },
         ],
-    });
-
-    container.querySelector("#rep-csv-btn").addEventListener("click", () => {
-        const qs = buildQuery(repTable.getParams());
-        window.location.href = `/api/m1/reportes/inventario-patrimonial/csv${qs}`;
-    });
-
-    container.querySelector("#rep-print-btn").addEventListener("click", () => {
-        window.print();
     });
 }

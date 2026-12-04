@@ -821,11 +821,14 @@ def get_hito_detalle(
         if reg["reg_paso"] is not None and reg["reg_ruta"] is not None:
             cur.execute(
                 """
-                SELECT r.id_ruta, r.nombre_ruta, ip.orden_secuencia
+                SELECT r.cod_estado, r.cod_municipio, r.nombre_ruta, r.tipo_ruta, ip.nro_paso AS orden_secuencia
                 FROM Itinerario_Paso ip
-                JOIN Ruta r ON r.id_ruta = ip.id_ruta
+                JOIN Ruta r
+                    ON r.cod_estado = ip.cod_estado
+                   AND r.cod_municipio = ip.cod_municipio
+                   AND r.nombre_ruta = ip.nombre_ruta
                 WHERE ip.id_punto_itin = %(id_punto_itin)s
-                ORDER BY r.nombre_ruta, ip.orden_secuencia;
+                ORDER BY r.nombre_ruta, ip.nro_paso;
                 """,
                 {"id_punto_itin": ficha["id_punto_itin"]},
             )

@@ -1,12 +1,28 @@
 /**
  * ============================================================================
  * Archivo: frontend/js/api.js
- * Módulo: Base común (Paso 0 - Contratos Congelados)
+ * Módulo: Base común (Paso 0 + Autenticación unificada por roles)
  * Descripción: Cliente HTTP fetch reutilizable para consumir la API FastAPI,
- *              normalizar parámetros de paginado/búsqueda y propagar mensajes
+ *              gestionar token Bearer compartido con M3 y propagar mensajes
  *              reales de restricciones e integridad devueltos por PostgreSQL.
  * ============================================================================
  */
+
+export const SESSION_KEY = "rutas-m3-session";
+
+export function getToken() {
+    return sessionStorage.getItem(SESSION_KEY);
+}
+
+export function setToken(token) {
+    if (token) {
+        sessionStorage.setItem(SESSION_KEY, token);
+    }
+}
+
+export function clearToken() {
+    sessionStorage.removeItem(SESSION_KEY);
+}
 
 export function escapeHtml(value) {
     if (value === null || value === undefined) return "";
@@ -30,20 +46,22 @@ export function buildQuery(params = {}) {
 }
 
 async function request(url, options = {}) {
-    const config = {
-        headers: {
-            "Content-Type": "application/json",
-            ...(options.headers || {}),
-        },
-        ...options,
+    const token = getToken();
+    const headers = {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(options.headers || {}),
     };
 
-    const resp = await fetch(url, config);
+    const resp = await fetch(url, { ...options, headers });
     const contentType = resp.headers.get("content-type") || "";
     const isJson = contentType.includes("application/json");
     const body = isJson ? await resp.json() : await resp.text();
 
     if (!resp.ok) {
+        if (resp.status === 401 && !url.startsWith("/api/auth/login")) {
+            window.dispatchEvent(new CustomEvent("rutas:unauthorized"));
+        }
         let msg = `Error HTTP ${resp.status}`;
         if (isJson && body) {
             if (typeof body.detail === "string") {
@@ -85,4 +103,34 @@ export function apiPut(path, data = {}, params = {}) {
 
 export function apiDelete(path, params = {}) {
     return request(`${path}${buildQuery(params)}`, { method: "DELETE" });
+}
+
+export async function apiDownload(path, params = {}, filename = "reporte.csv") {
+    const token = getToken();
+    const resp = await fetch(`${path}${buildQuery(params)}`, {
+        method: "GET",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!resp.ok) {
+        let msg = `Error HTTP ${resp.status}`;
+        try {
+            const errJson = await resp.json();
+            if (errJson?.detail) msg = errJson.detail;
+        } catch {
+            // ignorar
+        }
+        if (resp.status === 401) {
+            window.dispatchEvent(new CustomEvent("rutas:unauthorized"));
+        }
+        throw new Error(msg);
+    }
+    const blob = await resp.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

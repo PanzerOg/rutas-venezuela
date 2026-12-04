@@ -161,7 +161,7 @@ GRANT INSERT, UPDATE, DELETE ON TABLE
     Historial_Paso
 TO rol_visitante;
 
-GRANT SELECT, INSERT ON TABLE
+GRANT SELECT, INSERT, DELETE ON TABLE
     Objeto_Evaluable
 TO rol_visitante;
 
@@ -203,7 +203,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
     Recorre_Tramo
 TO rol_ente_publico;
 
-GRANT SELECT, INSERT ON TABLE
+GRANT SELECT, INSERT, DELETE ON TABLE
     Punto_Itinerario,
     Elemento_Afectable,
     Objeto_Evaluable
