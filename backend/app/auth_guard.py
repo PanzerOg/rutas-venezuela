@@ -69,7 +69,14 @@ def _check_access(perfil: str, method: str, path: str) -> None:
                     detail="Solo Visitante o Administración pueden registrar historiales de recorrido.",
                 )
             return
-        if path.startswith("/api/m2/rutas") or path.startswith("/api/m2/ruteo-inclusivo"):
+        if path.startswith("/api/m2/ruteo-inclusivo"):
+            if perfil != "Visitante":
+                raise HTTPException(
+                    status_code=403,
+                    detail="Solo Visitante o Administración pueden generar rutas dinámicas personalizadas.",
+                )
+            return
+        if path.startswith("/api/m2/rutas"):
             if perfil not in ("Ente", "Visitante"):
                 raise HTTPException(
                     status_code=403,

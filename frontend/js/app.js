@@ -7,9 +7,9 @@
  *              Módulo 1, explorador integrado de Módulo 2 y portal Módulo 3.
  * ============================================================================
  */
-import { apiDownload, apiGet, apiPost, clearToken, escapeHtml, getToken, setToken } from "./api.js";
-import { createDataTable } from "./components/dataTable.js";
+import { apiGet, apiPost, clearToken, escapeHtml, getToken, setToken } from "./api.js";
 import { renderM1Route } from "./modules/m1_patrimonio.js";
+import { renderM2Route } from "./modules/m2_infraestructura.js";
 
 const ROUTE_META = {
     "m1-territorio": {
@@ -32,9 +32,29 @@ const ROUTE_META = {
         title: "Módulo 1 · Reporte Estratégico y Consulta Patrimonial",
         subtitle: "Inventario Patrimonial y Estado de Conservación + Monumentos Fines de Semana",
     },
-    "m2-explorar": {
-        title: "Módulo 2 · Infraestructura Vial, Rutas y Aforo",
-        subtitle: "Consulta integrada de la API REST de Módulo 2 (Rutas, Paradas, Tramos, Movilidad Accesible)",
+    "m2-vias": {
+        title: "Módulo 2 · Red de Tramos Viales y Catálogos (RF-CRUD-05)",
+        subtitle: "Tramos viales con desnivel y pendiente dinámicos, condiciones de terreno y modos admitidos",
+    },
+    "m2-paradas": {
+        title: "Módulo 2 · Paradas de Transporte (RF-CRUD-06)",
+        subtitle: "Modalidad normalizada, equipamiento inclusivo, Adyacente_A, Cerca_De y Sirve_A",
+    },
+    "m2-rutas": {
+        title: "Módulo 2 · Rutas Turísticas e Itinerarios (RF-CRUD-07)",
+        subtitle: "Rutas fijas/dinámicas, secuenciación continua (RR-M2-02) y tiempo acumulado dinámico",
+    },
+    "m2-historiales": {
+        title: "Módulo 2 · Historiales de Recorrido (RF-CRUD-08)",
+        subtitle: "Seguimiento cronológico paso a paso (TG_VALIDAR_HISTORIAL_PASO) y duración real derivada",
+    },
+    "m2-ruteo-inclusivo": {
+        title: "Módulo 2 · Motor de Ruteo Inclusivo (RF-VA-02)",
+        subtitle: "Generación inteligente de rutas dinámicas accesibles (SP_GENERAR_RUTA_ACCESIBLE)",
+    },
+    "m2-reportes": {
+        title: "Módulo 2 · Reporte Estratégico y Consultas Complejas",
+        subtitle: "Matriz de Conectividad y Aforo de Transbordos + Transbordo 5 km + Movilidad Accesible",
     },
     "m3-portal": {
         title: "Módulo 3 · Experiencias, Credenciales, Incidencias y Actores",
@@ -125,137 +145,6 @@ async function checkHealth() {
     }
 }
 
-function renderM2Explorer(container, ctx) {
-    const canSeeReport = ctx.profile?.perfil === "Admin" || ctx.profile?.perfil === "Ente";
-    let activeTab = "rutas";
-
-    container.innerHTML = `
-        <div class="space-y-6">
-            <div class="flex flex-wrap items-center justify-between gap-4">
-                <div>
-                    <h3 class="text-xl font-bold text-gray-800">Explorador Integrado de Módulo 2 (Infraestructura y Rutas)</h3>
-                    <p class="text-sm text-gray-500">Consulta directa de la API REST de Andrea Gamarra (<code>/api/m2/*</code>) gobernada por tu rol activo.</p>
-                </div>
-                ${
-                    canSeeReport
-                        ? `<button id="m2-rep-csv-btn" class="px-4 py-2 bg-secondary text-white rounded-lg hover:bg-emerald-600 shadow-sm text-sm font-medium">
-                            <i class="fa-solid fa-file-csv mr-1.5"></i> Exportar Conectividad CSV
-                           </button>`
-                        : ""
-                }
-            </div>
-            <div class="flex flex-wrap gap-2 border-b border-gray-200">
-                <button data-m2tab="rutas" class="m2-tab px-4 py-2 text-sm font-semibold border-b-2 border-primary text-primary">Rutas</button>
-                <button data-m2tab="paradas" class="m2-tab px-4 py-2 text-sm font-medium border-b-2 border-transparent text-gray-500">Paradas</button>
-                <button data-m2tab="tramos" class="m2-tab px-4 py-2 text-sm font-medium border-b-2 border-transparent text-gray-500">Tramos Viales</button>
-                <button data-m2tab="accesible" class="m2-tab px-4 py-2 text-sm font-medium border-b-2 border-transparent text-gray-500">Movilidad Accesible</button>
-                ${
-                    canSeeReport
-                        ? '<button data-m2tab="reporte" class="m2-tab px-4 py-2 text-sm font-medium border-b-2 border-transparent text-gray-500">Reporte Conectividad y Aforo</button>'
-                        : ""
-                }
-            </div>
-            <div id="m2-exp-table"></div>
-        </div>
-    `;
-
-    const tableWrap = container.querySelector("#m2-exp-table");
-
-    function mountM2(tab) {
-        activeTab = tab;
-        container.querySelectorAll(".m2-tab").forEach((b) => {
-            const on = b.dataset.m2tab === tab;
-            b.classList.toggle("border-primary", on);
-            b.classList.toggle("text-primary", on);
-            b.classList.toggle("font-semibold", on);
-            b.classList.toggle("border-transparent", !on);
-            b.classList.toggle("text-gray-500", !on);
-        });
-
-        if (tab === "rutas") {
-            createDataTable(tableWrap, {
-                endpoint: "/api/m2/rutas",
-                defaultSort: "nombre_ruta",
-                searchPlaceholder: "Buscar ruta por nombre, municipio o dificultad...",
-                columns: [
-                    { key: "nombre_ruta", label: "Ruta Turística", sortable: true, cellClass: "font-semibold text-gray-900" },
-                    { key: "origen_territorial", label: "Origen", sortable: false },
-                    { key: "tipo_ruta", label: "Tipo", sortable: true },
-                    { key: "nivel_dificultad", label: "Dificultad", sortable: true },
-                    { key: "duracion_estimada", label: "Duración (min)", sortable: true, cellClass: "font-mono text-xs" },
-                ],
-            });
-        } else if (tab === "paradas") {
-            createDataTable(tableWrap, {
-                endpoint: "/api/m2/paradas",
-                defaultSort: "nombre_parada",
-                searchPlaceholder: "Buscar parada, código terminal o modalidad...",
-                columns: [
-                    { key: "cod_terminal", label: "Terminal", sortable: true, cellClass: "font-mono font-semibold text-primary text-xs" },
-                    { key: "nombre_parada", label: "Parada", sortable: true },
-                    { key: "modalidad", label: "Modalidad", sortable: true },
-                    { key: "nivel_accesibilidad", label: "Accesibilidad", sortable: true, cellClass: "text-center font-mono" },
-                    { key: "estado_disponibilidad", label: "Disponibilidad", sortable: true },
-                ],
-            });
-        } else if (tab === "tramos") {
-            createDataTable(tableWrap, {
-                endpoint: "/api/m2/tramos",
-                defaultSort: "nombre_via",
-                searchPlaceholder: "Buscar tramo vial...",
-                columns: [
-                    { key: "cod_via", label: "Cód. Vía", sortable: true, cellClass: "font-mono font-semibold text-primary text-xs" },
-                    { key: "nombre_via", label: "Nombre de la Vía", sortable: true },
-                    { key: "tipo_via", label: "Tipo", sortable: true },
-                    { key: "estado_via", label: "Estado", sortable: true },
-                    { key: "pendiente_pct", label: "Pendiente %", sortable: true, cellClass: "font-mono text-xs" },
-                ],
-            });
-        } else if (tab === "accesible") {
-            createDataTable(tableWrap, {
-                endpoint: "/api/m2/consultas/movilidad-accesible",
-                defaultSort: "nombre_ruta",
-                searchPlaceholder: "Buscar ruta fija accesible universal...",
-                columns: [
-                    { key: "nombre_ruta", label: "Ruta Accesible", sortable: true, cellClass: "font-semibold text-emerald-800" },
-                    { key: "nombre_estado", label: "Estado", sortable: true },
-                    { key: "experto_curador", label: "Curador", sortable: true },
-                    { key: "duracion_estimada", label: "Duración (min)", sortable: true, cellClass: "font-mono text-xs" },
-                ],
-            });
-        } else {
-            createDataTable(tableWrap, {
-                endpoint: "/api/m2/reportes/conectividad-aforo",
-                defaultSort: "capacidad_horaria_pax",
-                defaultDir: "desc",
-                searchPlaceholder: "Buscar parada en matriz de conectividad...",
-                columns: [
-                    { key: "nombre_parada", label: "Parada", sortable: true },
-                    { key: "modalidad", label: "Modalidad", sortable: true },
-                    { key: "capacidad_horaria_pax", label: "Capacidad (pax/h)", sortable: true, cellClass: "font-mono font-semibold text-primary" },
-                    { key: "estado_operativo_efectivo", label: "Estado Efectivo", sortable: true },
-                    { key: "total_rutas_servidas", label: "Rutas Servidas", sortable: true, cellClass: "text-center font-mono" },
-                ],
-            });
-        }
-    }
-
-    container.querySelectorAll(".m2-tab").forEach((b) => {
-        b.addEventListener("click", () => mountM2(b.dataset.m2tab));
-    });
-    const csvBtn = container.querySelector("#m2-rep-csv-btn");
-    if (csvBtn) {
-        csvBtn.addEventListener("click", async () => {
-            try {
-                await apiDownload("/api/m2/reportes/conectividad-aforo/csv", {}, "conectividad_aforo_m2.csv");
-            } catch (err) {
-                ctx.showToast(err.message, "error");
-            }
-        });
-    }
-    mountM2(activeTab);
-}
-
 function renderM3Portal(container) {
     container.className = "flex-1 overflow-hidden p-4 bg-gray-100";
     container.innerHTML = `
@@ -273,7 +162,11 @@ function renderM3Portal(container) {
 
 export function navigateTo(route) {
     if (!currentProfile) return;
-    const validRoute = ROUTE_META[route] ? route : "m1-hitos";
+    let validRoute = ROUTE_META[route] ? route : "m1-hitos";
+    const navBtn = document.querySelector(`.nav-btn[data-route="${validRoute}"]`);
+    if (navBtn?.dataset.roles && !navBtn.dataset.roles.split(",").includes(currentProfile.perfil)) {
+        validRoute = "m1-hitos";
+    }
     if (window.location.hash !== `#${validRoute}`) {
         window.location.hash = validRoute;
     }
@@ -301,12 +194,12 @@ export function navigateTo(route) {
         refreshHealth: checkHealth,
     };
 
-    if (validRoute === "m2-explorar") {
-        renderM2Explorer(main, ctx);
-        return;
-    }
     if (validRoute === "m3-portal") {
         renderM3Portal(main);
+        return;
+    }
+    if (validRoute.startsWith("m2-")) {
+        renderM2Route(validRoute, main, ctx);
         return;
     }
     renderM1Route(validRoute, main, ctx);

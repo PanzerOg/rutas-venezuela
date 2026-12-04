@@ -104,9 +104,10 @@ def verify_http_rbac() -> None:
                 time.sleep(0.5)
         else:
             r_home = client.get("/")
-        assert r_home.status_code == 200 and "auth-screen" in r_home.text and "Rutas Venezuela" in r_home.text, (
-            f"GET / fallo: status={r_home.status_code}, body={r_home.text!r}"
+        assert r_home.status_code == 200 and "auth-screen" in r_home.text and "m2-vias" in r_home.text and "m2-ruteo-inclusivo" in r_home.text, (
+            f"GET / fallo o faltan rutas M2: status={r_home.status_code}"
         )
+        assert client.get("/js/modules/m2_infraestructura.js").status_code == 200
         r_m3 = client.get("/modulo-3/")
         assert r_m3.status_code == 200
 
@@ -161,11 +162,19 @@ def verify_http_rbac() -> None:
         assert client.get("/api/m3/actores", headers=h_admin).status_code == 200
         print("[PASS] Admin: Ficha Integral M1->M2, /api/m3/actores y 3 CSVs estrategicos.", flush=True)
 
+        # Catalogo auxiliar M2 disponible para los 5 perfiles sin error DCL sobre Visitante
+        for label, hdrs in (("Admin", h_admin), ("Ente", h_ente), ("Visitante", h_vis), ("Guia", h_guia), ("Comercio", h_com)):
+            aux_r = client.get("/api/m2/catalogos/auxiliares", headers=hdrs)
+            assert aux_r.status_code == 200, f"{label} fallo /api/m2/catalogos/auxiliares: {aux_r.status_code} {aux_r.text}"
+        print("[PASS] /api/m2/catalogos/auxiliares responde 200 en los 5 roles.", flush=True)
+
         # Pruebas Visitante
         for ok_path in (
             "/api/m1/hitos",
             "/api/m1/visor-ra?latitud=10.5062&longitud=-66.91461&elevacion=2.0",
             "/api/m2/rutas",
+            "/api/m2/historiales",
+            "/api/m2/consultas/movilidad-accesible",
             "/api/m3/experiencias",
             "/api/m3/credenciales",
         ):
@@ -174,12 +183,43 @@ def verify_http_rbac() -> None:
             ("POST", "/api/m1/estados", {"cod_estado": "XX", "nombre_estado": "No"}),
             ("POST", "/api/m2/tramos", {"cod_via": "X"}),
             ("GET", "/api/m1/reportes/inventario-patrimonial", None),
+            ("GET", "/api/m2/reportes/conectividad-aforo", None),
             ("GET", "/api/m3/actores", None),
             ("GET", "/api/m3/observatorio", None),
         ):
             r = client.request(method, deny_path, json=body, headers=h_vis)
             assert r.status_code == 403, f"Visitante debio recibir 403 en {method} {deny_path}, obtuvo {r.status_code}"
-        print("[PASS] Visitante: consultas M1/M2/M3 OK y restricciones RBAC 403 verificadas.", flush=True)
+
+        # Visitante ejecuta RF-VA-02 y luego elimina su propia ruta dinamica; bloqueado al borrar Ruta_Fija
+        gen_r = client.post(
+            "/api/m2/ruteo-inclusivo/generar",
+            json={
+                "cod_estado": "DC",
+                "cod_municipio": "LIB",
+                "nombre_ruta": "Ruta RBAC Prueba Visitante",
+                "id_usuario": 999999,
+                "ventana_min": 120,
+                "nivel_min_accesibilidad": 4,
+                "pendiente_max_pct": 8.0,
+                "hora_inicio": "09:00:00",
+                "max_hitos": 3,
+            },
+            headers=h_vis,
+        )
+        assert gen_r.status_code == 201, f"Visitante fallo RF-VA-02: {gen_r.status_code} {gen_r.text}"
+        del_r = client.delete(
+            "/api/m2/rutas",
+            params={"cod_estado": "DC", "cod_municipio": "LIB", "nombre_ruta": "Ruta RBAC Prueba Visitante"},
+            headers=h_vis,
+        )
+        assert del_r.status_code == 200, f"Visitante fallo al borrar su ruta dinamica: {del_r.status_code} {del_r.text}"
+        deny_fija = client.delete(
+            "/api/m2/rutas",
+            params={"cod_estado": "DC", "cod_municipio": "LIB", "nombre_ruta": "Circuito Casco Historico Inclusivo"},
+            headers=h_vis,
+        )
+        assert deny_fija.status_code == 403, f"Visitante debio recibir 403 al borrar Ruta_Fija, obtuvo {deny_fija.status_code}"
+        print("[PASS] Visitante: consultas M1/M2/M3, RF-VA-02 propio y restricciones RBAC 403 verificadas.", flush=True)
 
         # Pruebas Ente Publico
         for ok_path in (
@@ -190,8 +230,9 @@ def verify_http_rbac() -> None:
         ):
             assert client.get(ok_path, headers=h_ente).status_code == 200, f"Ente fallo GET {ok_path}"
         assert client.post("/api/m1/estados", json={"cod_estado": "XX", "nombre_estado": "No"}, headers=h_ente).status_code == 403
+        assert client.post("/api/m2/ruteo-inclusivo/generar", json={"cod_estado": "DC", "cod_municipio": "LIB", "nombre_ruta": "X", "id_usuario": 1, "ventana_min": 60}, headers=h_ente).status_code == 403
         assert client.get("/api/m3/actores", headers=h_ente).status_code == 403
-        print("[PASS] Ente Publico: reportes/bandeja OK y restricciones sobre Territorio/Actores 403.", flush=True)
+        print("[PASS] Ente Publico: reportes/bandeja OK y restricciones sobre Territorio/Ruteo/Actores 403.", flush=True)
 
         # Pruebas Guia y Comercio
         for label, hdrs in (("Guia", h_guia), ("Comercio", h_com)):

@@ -85,6 +85,10 @@ def raise_http_for_pg_error(exc: psycopg2.Error) -> None:
 _auth_context: ContextVar[dict[str, Any] | None] = ContextVar("_auth_context", default=None)
 
 
+def get_auth_context() -> dict[str, Any] | None:
+    return _auth_context.get()
+
+
 def set_auth_context(profile: dict[str, Any]) -> Token[dict[str, Any] | None]:
     return _auth_context.set(profile)
 

@@ -21,7 +21,7 @@ from fastapi import APIRouter, HTTPException, Query, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from app.db import get_db_cursor, paginate_query, serialize_row, serialize_rows
+from app.db import get_auth_context, get_db_cursor, paginate_query, serialize_row, serialize_rows
 
 router = APIRouter(
     prefix="/api/m2",
@@ -280,6 +280,49 @@ def _reporte_transbordos_filter_parts(
     return from_where, params
 
 
+def _assert_ruta_writable(cur, cod_estado: str, cod_municipio: str, nombre_ruta: str) -> None:
+    auth = get_auth_context()
+    if auth is None or auth["perfil"] == "Admin":
+        return
+    cur.execute(
+        """
+        SELECT r.tipo_ruta, rd.id_usuario AS id_creador
+        FROM Ruta r
+        LEFT JOIN Ruta_Dinamica rd
+            ON rd.cod_estado = r.cod_estado
+           AND rd.cod_municipio = r.cod_municipio
+           AND rd.nombre_ruta = r.nombre_ruta
+        WHERE r.cod_estado = %(cod_estado)s
+          AND r.cod_municipio = %(cod_municipio)s
+          AND r.nombre_ruta = %(nombre_ruta)s;
+        """,
+        {"cod_estado": cod_estado, "cod_municipio": cod_municipio, "nombre_ruta": nombre_ruta},
+    )
+    row = cur.fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail=f"Ruta '{nombre_ruta}' no encontrada.")
+    if auth["perfil"] == "Ente" and row["tipo_ruta"] != "Fija":
+        raise HTTPException(status_code=403, detail="Un Ente público solo puede modificar o eliminar rutas fijas curadas.")
+    if auth["perfil"] == "Visitante":
+        if row["tipo_ruta"] != "Dinamica" or row["id_creador"] != auth["id_usuario"]:
+            raise HTTPException(status_code=403, detail="Solo puedes modificar o eliminar tus propias rutas dinámicas.")
+
+
+def _assert_historial_writable(cur, id_recorrido: int) -> None:
+    auth = get_auth_context()
+    if auth is None or auth["perfil"] != "Visitante":
+        return
+    cur.execute(
+        "SELECT id_usuario FROM Historial_Recorrido WHERE id_recorrido = %(id)s;",
+        {"id": id_recorrido},
+    )
+    row = cur.fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail=f"Historial {id_recorrido} no encontrado.")
+    if row["id_usuario"] != auth["id_usuario"]:
+        raise HTTPException(status_code=403, detail="Solo puedes modificar o eliminar tus propios historiales de recorrido.")
+
+
 # ============================================================================
 # 1. CATÁLOGOS AUXILIARES (CONDICION_TERRENO, MODO_TRANSPORTE Y SELECTORES)
 # ============================================================================
@@ -331,8 +374,21 @@ def get_catalogos_auxiliares():
         )
         paradas = serialize_rows(cur.fetchall())
 
-        cur.execute("SELECT id_usuario, doc_identidad, nombres, apellidos FROM Visitante ORDER BY id_usuario;")
-        visitantes = serialize_rows(cur.fetchall())
+        auth = get_auth_context()
+        if auth is None or auth["perfil"] == "Admin":
+            cur.execute("SELECT id_usuario, doc_identidad, nombres, apellidos FROM Visitante ORDER BY id_usuario;")
+            visitantes = serialize_rows(cur.fetchall())
+        elif auth["perfil"] == "Visitante":
+            visitantes = [
+                {
+                    "id_usuario": auth["id_usuario"],
+                    "doc_identidad": f"ID {auth['id_usuario']}",
+                    "nombres": auth.get("nombre", "Visitante"),
+                    "apellidos": "",
+                }
+            ]
+        else:
+            visitantes = []
 
     return {
         "municipios": municipios,
@@ -1286,6 +1342,16 @@ def get_ruta_detalle(
 
 @router.post("/rutas", status_code=status.HTTP_201_CREATED)
 def create_ruta(payload: RutaCreate):
+    data = payload.model_dump()
+    auth = get_auth_context()
+    if auth is not None:
+        if auth["perfil"] == "Ente" and payload.tipo_ruta != "Fija":
+            raise HTTPException(status_code=403, detail="Un Ente público solo puede registrar rutas fijas curadas.")
+        if auth["perfil"] == "Visitante":
+            if payload.tipo_ruta != "Dinamica":
+                raise HTTPException(status_code=403, detail="Un Visitante solo puede registrar rutas dinámicas.")
+            data["id_usuario"] = auth["id_usuario"]
+
     with get_db_cursor(commit=True) as cur:
         cur.execute(
             """
@@ -1297,7 +1363,7 @@ def create_ruta(payload: RutaCreate):
                 %(categorias)s::INTEGER[], %(modos_preferidos)s::VARCHAR[], NULL
             );
             """,
-            payload.model_dump(),
+            data,
         )
     return get_ruta_detalle(payload.cod_estado, payload.cod_municipio, payload.nombre_ruta)
 
@@ -1311,6 +1377,7 @@ def update_ruta(
 ):
     pk = {"cod_estado": cod_estado, "cod_municipio": cod_municipio, "nombre_ruta": nombre_ruta}
     with get_db_cursor(commit=True) as cur:
+        _assert_ruta_writable(cur, cod_estado, cod_municipio, nombre_ruta)
         cur.execute(
             """
             UPDATE Ruta
@@ -1391,6 +1458,7 @@ def delete_ruta(
     nombre_ruta: str = Query(...),
 ):
     with get_db_cursor(commit=True) as cur:
+        _assert_ruta_writable(cur, cod_estado, cod_municipio, nombre_ruta)
         cur.execute(
             """
             DELETE FROM Ruta
@@ -1439,6 +1507,7 @@ def list_pasos_ruta(
 @router.post("/rutas/pasos", status_code=status.HTTP_201_CREATED)
 def add_paso_ruta(payload: ItinerarioPasoCreate):
     with get_db_cursor(commit=True) as cur:
+        _assert_ruta_writable(cur, payload.cod_estado, payload.cod_municipio, payload.nombre_ruta)
         cur.execute(
             """
             INSERT INTO Itinerario_Paso (
@@ -1473,6 +1542,7 @@ def delete_paso_ruta(
     nro_paso: int = Query(..., ge=1),
 ):
     with get_db_cursor(commit=True) as cur:
+        _assert_ruta_writable(cur, cod_estado, cod_municipio, nombre_ruta)
         cur.execute(
             """
             DELETE FROM Itinerario_Paso
@@ -1497,6 +1567,7 @@ def delete_paso_ruta(
 @router.post("/rutas/recorre-tramo", status_code=status.HTTP_201_CREATED)
 def add_recorre_tramo(payload: RecorreTramoCreate):
     with get_db_cursor(commit=True) as cur:
+        _assert_ruta_writable(cur, payload.cod_estado, payload.cod_municipio, payload.nombre_ruta)
         cur.execute(
             """
             INSERT INTO Recorre_Tramo (
@@ -1521,6 +1592,7 @@ def delete_recorre_tramo(
     cod_via: str = Query(...),
 ):
     with get_db_cursor(commit=True) as cur:
+        _assert_ruta_writable(cur, cod_estado, cod_municipio, nombre_ruta)
         cur.execute(
             """
             DELETE FROM Recorre_Tramo
@@ -1547,6 +1619,7 @@ def delete_recorre_tramo(
 @router.post("/rutas/categorias", status_code=status.HTTP_201_CREATED)
 def add_ruta_categoria(payload: RutaCategoriaCreate):
     with get_db_cursor(commit=True) as cur:
+        _assert_ruta_writable(cur, payload.cod_estado, payload.cod_municipio, payload.nombre_ruta)
         cur.execute(
             """
             INSERT INTO Ruta_Categoria (cod_estado, cod_municipio, nombre_ruta, id_categoria)
@@ -1566,6 +1639,7 @@ def delete_ruta_categoria(
     id_categoria: int = Query(..., ge=1),
 ):
     with get_db_cursor(commit=True) as cur:
+        _assert_ruta_writable(cur, cod_estado, cod_municipio, nombre_ruta)
         cur.execute(
             """
             DELETE FROM Ruta_Categoria
@@ -1590,6 +1664,7 @@ def delete_ruta_categoria(
 @router.post("/rutas/prefiere-modo", status_code=status.HTTP_201_CREATED)
 def add_prefiere_modo(payload: PrefiereModoCreate):
     with get_db_cursor(commit=True) as cur:
+        _assert_ruta_writable(cur, payload.cod_estado, payload.cod_municipio, payload.nombre_ruta)
         cur.execute(
             """
             INSERT INTO Prefiere_Modo (cod_estado, cod_municipio, nombre_ruta, cod_modo)
@@ -1609,6 +1684,7 @@ def delete_prefiere_modo(
     cod_modo: str = Query(...),
 ):
     with get_db_cursor(commit=True) as cur:
+        _assert_ruta_writable(cur, cod_estado, cod_municipio, nombre_ruta)
         cur.execute(
             """
             DELETE FROM Prefiere_Modo
@@ -1750,6 +1826,10 @@ def get_historial(id_recorrido: int):
 
 @router.post("/historiales", status_code=status.HTTP_201_CREATED)
 def create_historial(payload: HistorialCreate):
+    data = payload.model_dump()
+    auth = get_auth_context()
+    if auth is not None and auth["perfil"] == "Visitante":
+        data["id_usuario"] = auth["id_usuario"]
     with get_db_cursor(commit=True) as cur:
         cur.execute(
             """
@@ -1762,7 +1842,7 @@ def create_historial(payload: HistorialCreate):
             )
             RETURNING id_recorrido;
             """,
-            payload.model_dump(),
+            data,
         )
         new_id = int(cur.fetchone()["id_recorrido"])
     return get_historial(new_id)
@@ -1771,6 +1851,7 @@ def create_historial(payload: HistorialCreate):
 @router.put("/historiales/{id_recorrido}")
 def update_historial(id_recorrido: int, payload: HistorialUpdate):
     with get_db_cursor(commit=True) as cur:
+        _assert_historial_writable(cur, id_recorrido)
         cur.execute(
             """
             UPDATE Historial_Recorrido
@@ -1789,6 +1870,7 @@ def update_historial(id_recorrido: int, payload: HistorialUpdate):
 @router.delete("/historiales/{id_recorrido}")
 def delete_historial(id_recorrido: int):
     with get_db_cursor(commit=True) as cur:
+        _assert_historial_writable(cur, id_recorrido)
         cur.execute(
             "DELETE FROM Historial_Recorrido WHERE id_recorrido = %(id_recorrido)s RETURNING id_recorrido;",
             {"id_recorrido": id_recorrido},
@@ -1801,6 +1883,7 @@ def delete_historial(id_recorrido: int):
 @router.post("/historiales/{id_recorrido}/pasos", status_code=status.HTTP_201_CREATED)
 def add_historial_paso(id_recorrido: int, payload: HistorialPasoCreate):
     with get_db_cursor(commit=True) as cur:
+        _assert_historial_writable(cur, id_recorrido)
         cur.execute(
             """
             INSERT INTO Historial_Paso (id_recorrido, nro_paso, fecha_hora_llegada, id_punto_itin)
@@ -1815,6 +1898,7 @@ def add_historial_paso(id_recorrido: int, payload: HistorialPasoCreate):
 @router.delete("/historiales/{id_recorrido}/pasos/{nro_paso}")
 def delete_historial_paso(id_recorrido: int, nro_paso: int):
     with get_db_cursor(commit=True) as cur:
+        _assert_historial_writable(cur, id_recorrido)
         cur.execute(
             """
             DELETE FROM Historial_Paso
@@ -1928,6 +2012,10 @@ def consulta_movilidad_accesible(
 
 @router.post("/ruteo-inclusivo/generar", status_code=status.HTTP_201_CREATED)
 def generar_ruta_inclusiva(payload: RuteoInclusivoRequest):
+    data = payload.model_dump()
+    auth = get_auth_context()
+    if auth is not None and auth["perfil"] == "Visitante":
+        data["id_usuario"] = auth["id_usuario"]
     with get_db_cursor(commit=True) as cur:
         cur.execute(
             """
@@ -1938,7 +2026,7 @@ def generar_ruta_inclusiva(payload: RuteoInclusivoRequest):
                 %(modos_preferidos)s::VARCHAR[], %(max_hitos)s, NULL, NULL
             );
             """,
-            payload.model_dump(),
+            data,
         )
         out = cur.fetchone()
 

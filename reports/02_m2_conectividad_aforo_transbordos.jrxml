@@ -1,0 +1,282 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Archivo: 02_m2_conectividad_aforo_transbordos.jrxml
+  Módulo: Módulo 2 - Infraestructura Vial, Paradas, Rutas e Historiales
+  Autor responsable: Andrea Valentina Gamarra Rengifo - C.I. 28.492.138
+  Descripción: Reporte Estratégico M2 - Matriz de Conectividad y Aforo de Transbordos.
+               Consulta directamente VW_M2_CONECTIVIDAD_AFORO_TRANSBORDOS con
+               proyección explícita (cero SELECT * y cero subconsultas en SELECT/FROM).
+               Compatible con Jaspersoft Studio 6.20+ / 6.21+ y Data Adapter RutasVenezuela_PostgreSQL.
+-->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="02_m2_conectividad_aforo_transbordos"
+              pageWidth="842"
+              pageHeight="595"
+              orientation="Landscape"
+              columnWidth="802"
+              leftMargin="20"
+              rightMargin="20"
+              topMargin="20"
+              bottomMargin="20"
+              whenNoDataType="AllSectionsNoDetail"
+              uuid="9b2e48a0-4c1f-4d8e-9b2c-82c5c8a20202">
+
+    <property name="com.jaspersoft.studio.data.defaultdataadapter" value="RutasVenezuela_PostgreSQL"/>
+    <property name="com.jaspersoft.studio.data.sql.tables" value=""/>
+
+    <parameter name="P_COD_MODO" class="java.lang.String"/>
+    <parameter name="P_NIVEL_ACCESIBILIDAD" class="java.lang.Integer"/>
+    <parameter name="P_ESTADO_DISPONIBILIDAD" class="java.lang.String"/>
+
+    <queryString language="SQL">
+        <![CDATA[SELECT
+    v.cod_terminal,
+    v.nombre_parada,
+    v.cod_modo,
+    v.modalidad,
+    v.nivel_accesibilidad,
+    v.nivel_accesibilidad_texto,
+    v.frecuencia_min,
+    v.aforo_max,
+    v.capacidad_horaria_pax,
+    v.estado_disponibilidad,
+    v.estado_via_adyacente,
+    v.estado_operativo_efectivo,
+    v.total_rutas_servidas
+FROM VW_M2_CONECTIVIDAD_AFORO_TRANSBORDOS v
+WHERE ($P{P_COD_MODO} IS NULL OR $P{P_COD_MODO} = '' OR v.cod_modo = $P{P_COD_MODO})
+  AND ($P{P_NIVEL_ACCESIBILIDAD} IS NULL OR v.nivel_accesibilidad >= $P{P_NIVEL_ACCESIBILIDAD})
+  AND ($P{P_ESTADO_DISPONIBILIDAD} IS NULL OR $P{P_ESTADO_DISPONIBILIDAD} = '' OR v.estado_disponibilidad = $P{P_ESTADO_DISPONIBILIDAD})
+ORDER BY v.aforo_max DESC, v.cod_terminal ASC]]>
+    </queryString>
+
+    <field name="cod_terminal" class="java.lang.String"/>
+    <field name="nombre_parada" class="java.lang.String"/>
+    <field name="cod_modo" class="java.lang.String"/>
+    <field name="modalidad" class="java.lang.String"/>
+    <field name="nivel_accesibilidad" class="java.lang.Integer"/>
+    <field name="nivel_accesibilidad_texto" class="java.lang.String"/>
+    <field name="frecuencia_min" class="java.lang.Integer"/>
+    <field name="aforo_max" class="java.lang.Integer"/>
+    <field name="capacidad_horaria_pax" class="java.math.BigDecimal"/>
+    <field name="estado_disponibilidad" class="java.lang.String"/>
+    <field name="estado_via_adyacente" class="java.lang.String"/>
+    <field name="estado_operativo_efectivo" class="java.lang.String"/>
+    <field name="total_rutas_servidas" class="java.lang.Long"/>
+
+    <variable name="V_TOTAL_PARADAS" class="java.lang.Integer" calculation="Count">
+        <variableExpression><![CDATA[$F{cod_terminal}]]></variableExpression>
+    </variable>
+    <variable name="V_PARADAS_ACTIVAS" class="java.lang.Integer" calculation="Sum">
+        <variableExpression><![CDATA["Activa".equals($F{estado_disponibilidad}) ? 1 : 0]]></variableExpression>
+    </variable>
+    <variable name="V_PARADAS_RESTRICCION" class="java.lang.Integer" calculation="Sum">
+        <variableExpression><![CDATA["Operativa".equals($F{estado_operativo_efectivo}) ? 0 : 1]]></variableExpression>
+    </variable>
+    <variable name="V_AFORO_TOTAL" class="java.lang.Integer" calculation="Sum">
+        <variableExpression><![CDATA[$F{aforo_max}]]></variableExpression>
+    </variable>
+    <variable name="V_CAP_HORARIA_PROM" class="java.math.BigDecimal" calculation="Average">
+        <variableExpression><![CDATA[$F{capacidad_horaria_pax}]]></variableExpression>
+    </variable>
+
+    <title>
+        <band height="78" splitType="Stretch">
+            <rectangle>
+                <reportElement mode="Opaque" x="0" y="0" width="802" height="58" backcolor="#1E3A8A" uuid="a1111111-1111-4111-8111-000000000001"/>
+                <graphicElement><pen lineWidth="0.0"/></graphicElement>
+            </rectangle>
+            <staticText>
+                <reportElement x="12" y="8" width="650" height="24" forecolor="#FFFFFF" uuid="a1111111-1111-4111-8111-000000000002"/>
+                <textElement verticalAlignment="Middle">
+                    <font size="13" isBold="true"/>
+                </textElement>
+                <text><![CDATA[RUTAS VENEZUELA — MATRIZ DE CONECTIVIDAD Y AFORO DE TRANSBORDOS]]></text>
+            </staticText>
+            <staticText>
+                <reportElement x="12" y="34" width="650" height="18" forecolor="#DBEAFE" uuid="a1111111-1111-4111-8111-000000000003"/>
+                <textElement verticalAlignment="Middle">
+                    <font size="8"/>
+                </textElement>
+                <text><![CDATA[Módulo 2 · Evaluación de capacidad de carga y operatividad vial | Autor: Andrea Valentina Gamarra Rengifo (C.I. 28.492.138)]]></text>
+            </staticText>
+            <textField pattern="dd/MM/yyyy HH:mm">
+                <reportElement x="668" y="10" width="122" height="18" forecolor="#F59E0B" uuid="a1111111-1111-4111-8111-000000000004"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle">
+                    <font size="9" isBold="true"/>
+                </textElement>
+                <textFieldExpression><![CDATA[new java.util.Date()]]></textFieldExpression>
+            </textField>
+            <textField textAdjust="StretchHeight">
+                <reportElement x="0" y="61" width="802" height="15" forecolor="#475569" uuid="a1111111-1111-4111-8111-000000000005"/>
+                <textElement verticalAlignment="Middle">
+                    <font size="8" isItalic="true"/>
+                </textElement>
+                <textFieldExpression><![CDATA["Filtros aplicados -> Modalidad (cod_modo): " + ($P{P_COD_MODO} == null || $P{P_COD_MODO}.isEmpty() ? "Todas" : $P{P_COD_MODO}) + " | Nivel Accesibilidad Mín.: " + ($P{P_NIVEL_ACCESIBILIDAD} == null ? "Todos" : $P{P_NIVEL_ACCESIBILIDAD}.toString()) + " | Estado Disponibilidad: " + ($P{P_ESTADO_DISPONIBILIDAD} == null || $P{P_ESTADO_DISPONIBILIDAD}.isEmpty() ? "Todos" : $P{P_ESTADO_DISPONIBILIDAD})]]></textFieldExpression>
+            </textField>
+        </band>
+    </title>
+
+    <columnHeader>
+        <band height="24" splitType="Stretch">
+            <rectangle>
+                <reportElement mode="Opaque" x="0" y="0" width="802" height="24" backcolor="#E2E8F0" uuid="a2222222-2222-4222-8222-000000000001"/>
+                <graphicElement><pen lineWidth="0.5" lineColor="#CBD5E1"/></graphicElement>
+            </rectangle>
+            <staticText>
+                <reportElement x="4" y="2" width="72" height="20" forecolor="#1E293B" uuid="a2222222-2222-4222-8222-000000000002"/>
+                <textElement verticalAlignment="Middle"><font size="8" isBold="true"/></textElement>
+                <text><![CDATA[CÓD. TERMINAL]]></text>
+            </staticText>
+            <staticText>
+                <reportElement x="78" y="2" width="164" height="20" forecolor="#1E293B" uuid="a2222222-2222-4222-8222-000000000003"/>
+                <textElement verticalAlignment="Middle"><font size="8" isBold="true"/></textElement>
+                <text><![CDATA[NOMBRE DE PARADA]]></text>
+            </staticText>
+            <staticText>
+                <reportElement x="244" y="2" width="124" height="20" forecolor="#1E293B" uuid="a2222222-2222-4222-8222-000000000004"/>
+                <textElement verticalAlignment="Middle"><font size="8" isBold="true"/></textElement>
+                <text><![CDATA[MODALIDAD]]></text>
+            </staticText>
+            <staticText>
+                <reportElement x="370" y="2" width="54" height="20" forecolor="#1E293B" uuid="a2222222-2222-4222-8222-000000000005"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"><font size="8" isBold="true"/></textElement>
+                <text><![CDATA[ACCESIB.]]></text>
+            </staticText>
+            <staticText>
+                <reportElement x="426" y="2" width="54" height="20" forecolor="#1E293B" uuid="a2222222-2222-4222-8222-000000000006"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"><font size="8" isBold="true"/></textElement>
+                <text><![CDATA[FREC. (min)]]></text>
+            </staticText>
+            <staticText>
+                <reportElement x="482" y="2" width="60" height="20" forecolor="#1E293B" uuid="a2222222-2222-4222-8222-000000000007"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"><font size="8" isBold="true"/></textElement>
+                <text><![CDATA[AFORO MÁX]]></text>
+            </staticText>
+            <staticText>
+                <reportElement x="544" y="2" width="70" height="20" forecolor="#1E293B" uuid="a2222222-2222-4222-8222-000000000008"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"><font size="8" isBold="true"/></textElement>
+                <text><![CDATA[CAP. (pax/h)]]></text>
+            </staticText>
+            <staticText>
+                <reportElement x="616" y="2" width="96" height="20" forecolor="#1E293B" uuid="a2222222-2222-4222-8222-000000000009"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"><font size="8" isBold="true"/></textElement>
+                <text><![CDATA[ESTADO OP.]]></text>
+            </staticText>
+            <staticText>
+                <reportElement x="714" y="2" width="84" height="20" forecolor="#1E293B" uuid="a2222222-2222-4222-8222-000000000010"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"><font size="8" isBold="true"/></textElement>
+                <text><![CDATA[VÍA ADYAC.]]></text>
+            </staticText>
+        </band>
+    </columnHeader>
+
+    <detail>
+        <band height="22" splitType="Stretch">
+            <textField>
+                <reportElement x="4" y="2" width="72" height="18" forecolor="#1E3A8A" uuid="a3333333-3333-4333-8333-000000000001"/>
+                <textElement verticalAlignment="Middle"><font size="8" isBold="true"/></textElement>
+                <textFieldExpression><![CDATA[$F{cod_terminal}]]></textFieldExpression>
+            </textField>
+            <textField textAdjust="StretchHeight">
+                <reportElement x="78" y="2" width="164" height="18" uuid="a3333333-3333-4333-8333-000000000002"/>
+                <textElement verticalAlignment="Middle"><font size="8" isBold="true"/></textElement>
+                <textFieldExpression><![CDATA[$F{nombre_parada}]]></textFieldExpression>
+            </textField>
+            <textField textAdjust="StretchHeight">
+                <reportElement x="244" y="2" width="124" height="18" forecolor="#334155" uuid="a3333333-3333-4333-8333-000000000003"/>
+                <textElement verticalAlignment="Middle"><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[$F{modalidad}]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="370" y="2" width="54" height="18" forecolor="#475569" uuid="a3333333-3333-4333-8333-000000000004"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"><font size="8"/></textElement>
+                <textFieldExpression><![CDATA["Nivel " + $F{nivel_accesibilidad} + "/5"]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="426" y="2" width="54" height="18" uuid="a3333333-3333-4333-8333-000000000005"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[$F{frecuencia_min} + " min"]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="482" y="2" width="60" height="18" uuid="a3333333-3333-4333-8333-000000000006"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"><font size="8" isBold="true"/></textElement>
+                <textFieldExpression><![CDATA[$F{aforo_max} + " pax"]]></textFieldExpression>
+            </textField>
+            <textField pattern="#,##0.00">
+                <reportElement x="544" y="2" width="70" height="18" uuid="a3333333-3333-4333-8333-000000000007"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[$F{capacidad_horaria_pax}]]></textFieldExpression>
+            </textField>
+            <textField textAdjust="StretchHeight">
+                <reportElement x="616" y="2" width="96" height="18" uuid="a3333333-3333-4333-8333-000000000008"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[$F{estado_disponibilidad}]]></textFieldExpression>
+            </textField>
+            <textField textAdjust="StretchHeight">
+                <reportElement x="714" y="2" width="84" height="18" uuid="a3333333-3333-4333-8333-000000000009"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[$F{estado_via_adyacente}]]></textFieldExpression>
+            </textField>
+            <line>
+                <reportElement positionType="Float" x="0" y="21" width="802" height="1" forecolor="#E2E8F0" uuid="a3333333-3333-4333-8333-000000000010"/>
+            </line>
+        </band>
+    </detail>
+
+    <pageFooter>
+        <band height="20" splitType="Stretch">
+            <staticText>
+                <reportElement x="0" y="2" width="520" height="16" forecolor="#64748B" uuid="a4444444-4444-4444-8444-000000000001"/>
+                <textElement verticalAlignment="Middle"><font size="8"/></textElement>
+                <text><![CDATA[UCAB · Sistemas de Bases de Datos · Rutas Venezuela (Reporte JasperReports M2 · Andrea Gamarra)]]></text>
+            </staticText>
+            <textField>
+                <reportElement x="650" y="2" width="110" height="16" forecolor="#64748B" uuid="a4444444-4444-4444-8444-000000000002"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"><font size="8"/></textElement>
+                <textFieldExpression><![CDATA["Página " + $V{PAGE_NUMBER}]]></textFieldExpression>
+            </textField>
+            <textField evaluationTime="Report">
+                <reportElement x="760" y="2" width="42" height="16" forecolor="#64748B" uuid="a4444444-4444-4444-8444-000000000003"/>
+                <textElement verticalAlignment="Middle"><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[" de " + $V{PAGE_NUMBER}]]></textFieldExpression>
+            </textField>
+        </band>
+    </pageFooter>
+
+    <summary>
+        <band height="42" splitType="Stretch">
+            <rectangle>
+                <reportElement mode="Opaque" x="0" y="6" width="802" height="32" backcolor="#F1F5F9" uuid="a5555555-5555-4555-8555-000000000001"/>
+                <graphicElement><pen lineWidth="0.5" lineColor="#94A3B8"/></graphicElement>
+            </rectangle>
+            <textField>
+                <reportElement x="10" y="12" width="120" height="20" uuid="a5555555-5555-4555-8555-000000000002"/>
+                <textElement verticalAlignment="Middle"><font size="9" isBold="true"/></textElement>
+                <textFieldExpression><![CDATA["Total Paradas: " + ($V{V_TOTAL_PARADAS} == null ? 0 : $V{V_TOTAL_PARADAS})]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="134" y="12" width="100" height="20" forecolor="#047857" uuid="a5555555-5555-4555-8555-000000000003"/>
+                <textElement verticalAlignment="Middle"><font size="9" isBold="true"/></textElement>
+                <textFieldExpression><![CDATA["Activas: " + ($V{V_PARADAS_ACTIVAS} == null ? 0 : $V{V_PARADAS_ACTIVAS})]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="238" y="12" width="135" height="20" forecolor="#B91C1C" uuid="a5555555-5555-4555-8555-000000000004"/>
+                <textElement verticalAlignment="Middle"><font size="9" isBold="true"/></textElement>
+                <textFieldExpression><![CDATA["Con Restricción: " + ($V{V_PARADAS_RESTRICCION} == null ? 0 : $V{V_PARADAS_RESTRICCION})]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="378" y="12" width="165" height="20" forecolor="#1E3A8A" uuid="a5555555-5555-4555-8555-000000000005"/>
+                <textElement verticalAlignment="Middle"><font size="9" isBold="true"/></textElement>
+                <textFieldExpression><![CDATA["Aforo Total: " + ($V{V_AFORO_TOTAL} == null ? 0 : $V{V_AFORO_TOTAL}) + " pax"]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="548" y="12" width="244" height="20" forecolor="#B45309" uuid="a5555555-5555-4555-8555-000000000006"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"><font size="9" isBold="true"/></textElement>
+                <textFieldExpression><![CDATA["Cap. Horaria Prom: " + ($V{V_CAP_HORARIA_PROM} == null ? "0.00" : String.format("%.2f", $V{V_CAP_HORARIA_PROM})) + " pax/h"]]></textFieldExpression>
+            </textField>
+        </band>
+    </summary>
+</jasperReport>
