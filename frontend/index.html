@@ -21,14 +21,15 @@
     </script>
     <style>
         @media print {
-            aside, header, .no-print, #toast-container, #app-modal {
+            aside, header, .no-print, #toast-container, #app-modal, #auth-screen {
                 display: none !important;
             }
-            main, #main-content {
+            main, #main-content, #app-shell {
                 overflow: visible !important;
                 height: auto !important;
                 padding: 0 !important;
                 background: #ffffff !important;
+                display: block !important;
             }
             .print-only {
                 display: block !important;
@@ -39,94 +40,224 @@
         }
     </style>
 </head>
-<body class="bg-gray-50 flex h-screen font-sans text-gray-800 antialiased overflow-hidden">
+<body class="bg-gray-50 h-screen font-sans text-gray-800 antialiased overflow-hidden">
 
-    <!-- Sidebar de Navegación -->
-    <aside class="w-72 bg-primary text-white flex flex-col h-full shadow-xl shrink-0">
-        <div class="p-6 border-b border-blue-800">
-            <div class="flex items-center space-x-3">
-                <div class="w-10 h-10 rounded-lg bg-blue-800 flex items-center justify-center text-accent text-xl shadow-inner">
-                    <i class="fa-solid fa-map-location-dot"></i>
-                </div>
+    <!-- Pantalla de Inicio de Sesión Unificada por Roles -->
+    <div id="auth-screen" class="min-h-screen w-full flex items-center justify-center bg-gradient-to-br from-slate-900 via-primary to-blue-900 p-4 overflow-y-auto">
+        <div class="max-w-4xl w-full bg-white rounded-2xl shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-5 border border-blue-900/20">
+            <!-- Panel informativo -->
+            <div class="md:col-span-2 bg-primary text-white p-8 flex flex-col justify-between space-y-6">
                 <div>
-                    <h1 class="text-xl font-bold tracking-wide leading-tight">Rutas Venezuela</h1>
-                    <p class="text-xs text-blue-200">Segunda Entrega · Grupo 8</p>
+                    <div class="w-12 h-12 rounded-xl bg-blue-800 flex items-center justify-center text-accent text-2xl shadow-inner mb-4">
+                        <i class="fa-solid fa-map-location-dot"></i>
+                    </div>
+                    <h1 class="text-2xl font-bold tracking-wide">Rutas Venezuela</h1>
+                    <p class="text-xs text-blue-200 mt-1">Plataforma Turística y Cultural · Grupo 8 (NRC 16375)</p>
+                    <p class="text-sm text-blue-100 mt-5 leading-relaxed">
+                        Sistema transaccional con acceso gobernado por roles reales de PostgreSQL (<code>SET LOCAL ROLE</code> y políticas RLS). Cada perfil visualiza únicamente sus módulos y operaciones autorizadas.
+                    </p>
+                </div>
+
+                <div class="space-y-2 border-t border-blue-800 pt-4">
+                    <p class="text-[11px] uppercase tracking-wider text-blue-300 font-semibold">Accesos rápidos de demostración (clave: RutasDemo2026!)</p>
+                    <div class="grid grid-cols-1 gap-1.5 text-xs">
+                        <button type="button" data-demo="Admin" class="demo-login-btn text-left px-3 py-1.5 rounded-lg bg-blue-800/80 hover:bg-blue-700 border border-blue-700 flex items-center justify-between">
+                            <span><i class="fa-solid fa-crown text-accent mr-1.5"></i> Dev / Admin (Global)</span>
+                            <code class="text-[10px] text-blue-200">G-99000004-0</code>
+                        </button>
+                        <button type="button" data-demo="Ente" class="demo-login-btn text-left px-3 py-1.5 rounded-lg bg-blue-800/60 hover:bg-blue-700 border border-blue-700/70 flex items-center justify-between">
+                            <span><i class="fa-solid fa-building-columns text-emerald-300 mr-1.5"></i> Ente Público</span>
+                            <code class="text-[10px] text-blue-200">G-99000001-0</code>
+                        </button>
+                        <button type="button" data-demo="Visitante" class="demo-login-btn text-left px-3 py-1.5 rounded-lg bg-blue-800/60 hover:bg-blue-700 border border-blue-700/70 flex items-center justify-between">
+                            <span><i class="fa-solid fa-person-hiking text-sky-300 mr-1.5"></i> Visitante</span>
+                            <code class="text-[10px] text-blue-200">V-90000001</code>
+                        </button>
+                        <button type="button" data-demo="Guia" class="demo-login-btn text-left px-3 py-1.5 rounded-lg bg-blue-800/60 hover:bg-blue-700 border border-blue-700/70 flex items-center justify-between">
+                            <span><i class="fa-solid fa-id-badge text-amber-300 mr-1.5"></i> Guía Turístico</span>
+                            <code class="text-[10px] text-blue-200">RTN-DEMO-1</code>
+                        </button>
+                        <button type="button" data-demo="Comercio" class="demo-login-btn text-left px-3 py-1.5 rounded-lg bg-blue-800/60 hover:bg-blue-700 border border-blue-700/70 flex items-center justify-between">
+                            <span><i class="fa-solid fa-store text-pink-300 mr-1.5"></i> Comercio Aliado</span>
+                            <code class="text-[10px] text-blue-200">J-99000001-0</code>
+                        </button>
+                    </div>
                 </div>
             </div>
+
+            <!-- Formulario Login -->
+            <div class="md:col-span-3 p-8 flex flex-col justify-center">
+                <h2 class="text-xl font-bold text-gray-900">Iniciar Sesión</h2>
+                <p class="text-sm text-gray-500 mt-1 mb-6">Ingresa con tu identificador del dominio para activar tu sesión en PostgreSQL.</p>
+
+                <form id="login-form" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Perfil de Actor</label>
+                        <select id="login-tipo" name="tipo_actor" class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm bg-white focus:ring-2 focus:ring-primary/30 focus:border-primary">
+                            <option value="Ente">Ente Público / Administración</option>
+                            <option value="Visitante">Visitante</option>
+                            <option value="Guia">Guía Turístico</option>
+                            <option value="Comercio">Comercio Aliado</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label id="login-id-label" class="block text-sm font-medium text-gray-700 mb-1">RIF Institucional</label>
+                        <input id="login-id" name="identificador" type="text" required maxlength="40" placeholder="Ej. G-99000004-0"
+                            class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-primary/30 focus:border-primary">
+                    </div>
+
+                    <div id="login-doc-wrap" class="hidden">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Tipo de Documento</label>
+                        <select id="login-doc" name="documento" class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm bg-white">
+                            <option value="Cedula">Cédula</option>
+                            <option value="Pasaporte">Pasaporte</option>
+                        </select>
+                    </div>
+
+                    <div id="login-lic-wrap" class="hidden">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Código de Licencia</label>
+                        <input id="login-lic" name="licencia" type="text" maxlength="40" placeholder="Ej. LIC-DEMO-1"
+                            class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Contraseña</label>
+                        <input id="login-pass" name="contrasena" type="password" required maxlength="128" placeholder="••••••••"
+                            class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-primary/30 focus:border-primary">
+                    </div>
+
+                    <p id="login-error" class="hidden text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></p>
+
+                    <button id="login-submit" type="submit" class="w-full py-2.5 bg-primary text-white rounded-lg font-semibold hover:bg-blue-900 shadow-sm transition-colors text-sm">
+                        <i class="fa-solid fa-right-to-bracket mr-1.5"></i> Entrar al Sistema
+                    </button>
+                </form>
+            </div>
         </div>
+    </div>
 
-        <nav class="flex-1 overflow-y-auto py-4 space-y-1">
-            <p class="px-6 pt-2 pb-1 text-xs uppercase tracking-wider text-blue-300 font-semibold">
-                Módulo 1 · Patrimonio y RA
-            </p>
-            <button data-route="m1-territorio" class="nav-btn w-full flex items-center text-left px-6 py-2.5 text-sm hover:bg-blue-800 transition-colors">
-                <i class="fa-solid fa-earth-americas w-6 text-center mr-2 text-blue-200"></i> Territorio (RF-CRUD-01)
-            </button>
-            <button data-route="m1-hitos" class="nav-btn w-full flex items-center text-left px-6 py-2.5 text-sm hover:bg-blue-800 transition-colors">
-                <i class="fa-solid fa-landmark w-6 text-center mr-2 text-blue-200"></i> Hitos Turísticos (RF-CRUD-02)
-            </button>
-            <button data-route="m1-horarios-eventos" class="nav-btn w-full flex items-center text-left px-6 py-2.5 text-sm hover:bg-blue-800 transition-colors">
-                <i class="fa-solid fa-calendar-days w-6 text-center mr-2 text-blue-200"></i> Horarios y Eventos (RF-CRUD-04)
-            </button>
-            <button data-route="m1-ra-visor" class="nav-btn w-full flex items-center text-left px-6 py-2.5 text-sm hover:bg-blue-800 transition-colors">
-                <i class="fa-solid fa-vr-cardboard w-6 text-center mr-2 text-blue-200"></i> Visor &amp; Catálogo RA
-            </button>
-            <button data-route="m1-reportes" class="nav-btn w-full flex items-center text-left px-6 py-2.5 text-sm hover:bg-blue-800 transition-colors">
-                <i class="fa-solid fa-chart-pie w-6 text-center mr-2 text-blue-200"></i> Reportes y Consultas M1
-            </button>
+    <!-- Shell Principal Autenticado -->
+    <div id="app-shell" class="hidden flex h-screen w-full overflow-hidden">
+        <!-- Sidebar de Navegación -->
+        <aside class="w-72 bg-primary text-white flex flex-col h-full shadow-xl shrink-0">
+            <div class="p-6 border-b border-blue-800">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-lg bg-blue-800 flex items-center justify-center text-accent text-xl shadow-inner">
+                        <i class="fa-solid fa-map-location-dot"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold tracking-wide leading-tight">Rutas Venezuela</h1>
+                        <p class="text-xs text-blue-200">Segunda Entrega · Grupo 8</p>
+                    </div>
+                </div>
+            </div>
 
-            <!-- Ganchos limpios para integración sin conflictos de M2 (Andrea) y M3 (Leonardo) -->
-            <div id="nav-hook-m2" class="pt-4">
-                <p class="px-6 pt-2 pb-1 text-xs uppercase tracking-wider text-blue-400 font-semibold">
-                    Módulo 2 · Infraestructura (Andrea)
+            <nav class="flex-1 overflow-y-auto py-4 space-y-1">
+                <p class="px-6 pt-2 pb-1 text-xs uppercase tracking-wider text-blue-300 font-semibold">
+                    Módulo 1 · Patrimonio y RA
                 </p>
-                <div class="px-6 py-2 text-xs text-blue-300/70 italic flex items-center">
-                    <i class="fa-solid fa-route w-6 text-center mr-2"></i> Integración pendiente por módulo
+                <button data-route="m1-territorio" data-roles="Admin,Ente,Visitante,Guia,Comercio"
+                    class="nav-btn w-full flex items-center text-left px-6 py-2.5 text-sm hover:bg-blue-800 transition-colors">
+                    <i class="fa-solid fa-earth-americas w-6 text-center mr-2 text-blue-200"></i> Territorio (RF-CRUD-01)
+                </button>
+                <button data-route="m1-hitos" data-roles="Admin,Ente,Visitante,Guia,Comercio"
+                    class="nav-btn w-full flex items-center text-left px-6 py-2.5 text-sm hover:bg-blue-800 transition-colors">
+                    <i class="fa-solid fa-landmark w-6 text-center mr-2 text-blue-200"></i> Hitos Turísticos (RF-CRUD-02)
+                </button>
+                <button data-route="m1-horarios-eventos" data-roles="Admin,Ente,Visitante,Guia,Comercio"
+                    class="nav-btn w-full flex items-center text-left px-6 py-2.5 text-sm hover:bg-blue-800 transition-colors">
+                    <i class="fa-solid fa-calendar-days w-6 text-center mr-2 text-blue-200"></i> Horarios y Eventos (RF-CRUD-04)
+                </button>
+                <button data-route="m1-ra-visor" data-roles="Admin,Ente,Visitante,Guia,Comercio"
+                    class="nav-btn w-full flex items-center text-left px-6 py-2.5 text-sm hover:bg-blue-800 transition-colors">
+                    <i class="fa-solid fa-vr-cardboard w-6 text-center mr-2 text-blue-200"></i> Visor &amp; Catálogo RA
+                </button>
+                <button data-route="m1-reportes" data-roles="Admin,Ente,Visitante,Guia,Comercio"
+                    class="nav-btn w-full flex items-center text-left px-6 py-2.5 text-sm hover:bg-blue-800 transition-colors">
+                    <i class="fa-solid fa-chart-pie w-6 text-center mr-2 text-blue-200"></i> Reportes y Consultas M1
+                </button>
+
+                <div id="nav-hook-m2" class="pt-4">
+                    <p class="px-6 pt-2 pb-1 text-xs uppercase tracking-wider text-blue-300 font-semibold">
+                        Módulo 2 · Infraestructura (Andrea)
+                    </p>
+                    <button data-route="m2-vias" data-roles="Admin,Ente,Visitante,Guia,Comercio"
+                        class="nav-btn w-full flex items-center text-left px-6 py-2.5 text-sm hover:bg-blue-800 transition-colors">
+                        <i class="fa-solid fa-road w-6 text-center mr-2 text-blue-200"></i> Red Vial (RF-CRUD-05)
+                    </button>
+                    <button data-route="m2-paradas" data-roles="Admin,Ente,Visitante,Guia,Comercio"
+                        class="nav-btn w-full flex items-center text-left px-6 py-2.5 text-sm hover:bg-blue-800 transition-colors">
+                        <i class="fa-solid fa-bus-simple w-6 text-center mr-2 text-blue-200"></i> Paradas Transp. (RF-CRUD-06)
+                    </button>
+                    <button data-route="m2-rutas" data-roles="Admin,Ente,Visitante,Guia,Comercio"
+                        class="nav-btn w-full flex items-center text-left px-6 py-2.5 text-sm hover:bg-blue-800 transition-colors">
+                        <i class="fa-solid fa-route w-6 text-center mr-2 text-blue-200"></i> Rutas e Itinerarios (RF-CRUD-07)
+                    </button>
+                    <button data-route="m2-historiales" data-roles="Admin,Ente,Visitante"
+                        class="nav-btn w-full flex items-center text-left px-6 py-2.5 text-sm hover:bg-blue-800 transition-colors">
+                        <i class="fa-solid fa-clock-rotate-left w-6 text-center mr-2 text-blue-200"></i> Historiales (RF-CRUD-08)
+                    </button>
+                    <button data-route="m2-ruteo-inclusivo" data-roles="Admin,Visitante"
+                        class="nav-btn w-full flex items-center text-left px-6 py-2.5 text-sm hover:bg-blue-800 transition-colors">
+                        <i class="fa-solid fa-wheelchair-move w-6 text-center mr-2 text-blue-200"></i> Ruteo Inclusivo (RF-VA-02)
+                    </button>
+                    <button data-route="m2-reportes" data-roles="Admin,Ente,Visitante,Guia,Comercio"
+                        class="nav-btn w-full flex items-center text-left px-6 py-2.5 text-sm hover:bg-blue-800 transition-colors">
+                        <i class="fa-solid fa-table-cells w-6 text-center mr-2 text-blue-200"></i> Reporte y Consultas M2
+                    </button>
+                </div>
+
+                <div id="nav-hook-m3" class="pt-4">
+                    <p class="px-6 pt-2 pb-1 text-xs uppercase tracking-wider text-blue-300 font-semibold">
+                        Módulo 3 · Gobernanza (Leonardo)
+                    </p>
+                    <button data-route="m3-portal" data-roles="Admin,Ente,Visitante,Guia,Comercio"
+                        class="nav-btn w-full flex items-center text-left px-6 py-2.5 text-sm hover:bg-blue-800 transition-colors">
+                        <i class="fa-solid fa-shield-halved w-6 text-center mr-2 text-blue-200"></i> Experiencias, Pases e Incidencias
+                    </button>
+                </div>
+            </nav>
+
+            <div class="p-4 border-t border-blue-800 text-xs text-blue-200 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                    <span id="user-name" class="font-semibold text-white truncate">Usuario</span>
+                    <span id="user-role-badge" class="px-2 py-0.5 rounded bg-accent text-slate-900 font-bold text-[10px] shrink-0">Rol</span>
+                </div>
+                <div id="db-status-badge" class="flex items-center space-x-2 text-[11px] text-blue-200">
+                    <span class="w-2 h-2 rounded-full bg-gray-400 animate-pulse"></span>
+                    <span>Verificando PostgreSQL...</span>
+                </div>
+                <button id="logout-btn" type="button" class="w-full py-1.5 rounded-lg bg-blue-800/80 hover:bg-red-600 text-white text-xs font-medium transition-colors flex items-center justify-center">
+                    <i class="fa-solid fa-right-from-bracket mr-1.5"></i> Cerrar sesión
+                </button>
+            </div>
+        </aside>
+
+        <!-- Área Principal -->
+        <main class="flex-1 flex flex-col h-full overflow-hidden">
+            <header class="bg-white shadow-sm h-16 flex items-center justify-between px-8 border-b shrink-0">
+                <div>
+                    <h2 id="header-title" class="text-lg font-semibold text-gray-800">Panel de Control</h2>
+                    <p id="header-subtitle" class="text-xs text-gray-500">Acceso gobernado por roles PostgreSQL</p>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <span id="header-role-pill" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <i class="fa-solid fa-user-shield mr-1.5"></i> Sesión Activa
+                    </span>
+                    <span class="hidden sm:inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-blue-50 text-primary border border-blue-200">
+                        <i class="fa-solid fa-database mr-1.5"></i> PostgreSQL 16 · SQL Puro
+                    </span>
+                </div>
+            </header>
+
+            <div id="main-content" class="flex-1 overflow-y-auto p-6 md:p-8 bg-gray-50">
+                <div class="flex items-center justify-center h-64 text-gray-400">
+                    <i class="fa-solid fa-spinner fa-spin mr-2"></i> Cargando aplicación...
                 </div>
             </div>
-
-            <div id="nav-hook-m3" class="pt-2">
-                <p class="px-6 pt-2 pb-1 text-xs uppercase tracking-wider text-blue-400 font-semibold">
-                    Módulo 3 · Transacciones (Leonardo)
-                </p>
-                <div class="px-6 py-2 text-xs text-blue-300/70 italic flex items-center">
-                    <i class="fa-solid fa-shield-halved w-6 text-center mr-2"></i> Integración pendiente por módulo
-                </div>
-            </div>
-        </nav>
-
-        <div class="p-4 border-t border-blue-800 text-xs text-blue-200 space-y-1.5">
-            <div class="flex items-center justify-between">
-                <span class="font-semibold text-white">José Montes de Oca</span>
-                <span class="px-2 py-0.5 rounded bg-blue-800 text-[11px]">M1</span>
-            </div>
-            <div id="db-status-badge" class="flex items-center space-x-2 text-[11px] text-blue-200">
-                <span class="w-2 h-2 rounded-full bg-gray-400 animate-pulse"></span>
-                <span>Verificando PostgreSQL...</span>
-            </div>
-        </div>
-    </aside>
-
-    <!-- Área Principal -->
-    <main class="flex-1 flex flex-col h-full overflow-hidden">
-        <header class="bg-white shadow-sm h-16 flex items-center justify-between px-8 border-b shrink-0">
-            <div>
-                <h2 id="header-title" class="text-lg font-semibold text-gray-800">Panel de Control — Módulo 1</h2>
-                <p id="header-subtitle" class="text-xs text-gray-500">Territorio, Hitos Turísticos y Realidad Aumentada</p>
-            </div>
-            <div class="flex items-center space-x-3">
-                <span class="hidden sm:inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-blue-50 text-primary border border-blue-200">
-                    <i class="fa-solid fa-database mr-1.5"></i> PostgreSQL 16 · SQL Puro
-                </span>
-            </div>
-        </header>
-
-        <div id="main-content" class="flex-1 overflow-y-auto p-6 md:p-8 bg-gray-50">
-            <div class="flex items-center justify-center h-64 text-gray-400">
-                <i class="fa-solid fa-spinner fa-spin mr-2"></i> Cargando aplicación...
-            </div>
-        </div>
-    </main>
+        </main>
+    </div>
 
     <!-- Modal Reutilizable -->
     <div id="app-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">

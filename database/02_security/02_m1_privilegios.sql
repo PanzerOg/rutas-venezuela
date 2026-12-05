@@ -144,7 +144,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
     Punto_Anclaje_RA
 TO rol_ente_publico;
 
-GRANT SELECT, INSERT ON TABLE
+GRANT SELECT, INSERT, DELETE ON TABLE
     Punto_Itinerario,
     Elemento_Afectable,
     Objeto_Evaluable,

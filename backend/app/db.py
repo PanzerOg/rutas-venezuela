@@ -12,6 +12,7 @@ from __future__ import annotations
 import math
 import os
 from contextlib import contextmanager
+from contextvars import ContextVar, Token
 from datetime import date, datetime, time
 from decimal import Decimal
 from pathlib import Path
@@ -19,6 +20,7 @@ from typing import Any, Iterator
 
 import psycopg2
 import psycopg2.extras
+from psycopg2 import sql
 from dotenv import load_dotenv
 from fastapi import HTTPException
 
@@ -80,12 +82,47 @@ def raise_http_for_pg_error(exc: psycopg2.Error) -> None:
     raise HTTPException(status_code=500, detail=f"Error de base de datos ({sqlstate}): {raw_msg}")
 
 
+_auth_context: ContextVar[dict[str, Any] | None] = ContextVar("_auth_context", default=None)
+
+
+def get_auth_context() -> dict[str, Any] | None:
+    return _auth_context.get()
+
+
+def set_auth_context(profile: dict[str, Any]) -> Token[dict[str, Any] | None]:
+    return _auth_context.set(profile)
+
+
+def reset_auth_context(token: Token[dict[str, Any] | None]) -> None:
+    try:
+        _auth_context.reset(token)
+    except ValueError:
+        _auth_context.set(None)
+
+
 @contextmanager
 def get_db_cursor(commit: bool = False) -> Iterator[psycopg2.extras.RealDictCursor]:
-    conn = psycopg2.connect(**get_db_config())
+    auth = _auth_context.get()
+    m3_web_pass = os.getenv("M3_DB_PASSWORD")
+    if auth is not None and m3_web_pass:
+        cfg = get_db_config()
+        conn = psycopg2.connect(
+            host=os.getenv("M3_DB_HOST", cfg["host"]),
+            port=cfg["port"],
+            dbname=cfg["dbname"],
+            user="svc_rutas_web",
+            password=m3_web_pass,
+            options="-c timezone=America/Caracas -c search_path=public",
+        )
+    else:
+        conn = psycopg2.connect(**get_db_config())
     conn.autocommit = False
     try:
         with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+            if auth is not None and m3_web_pass:
+                cur.execute(sql.SQL("SET LOCAL ROLE {}").format(sql.Identifier(auth["pg_role"])))
+                if auth.get("id_usuario") is not None:
+                    cur.execute("SELECT set_config('rutas.id_usuario', %s, TRUE);", (str(auth["id_usuario"]),))
             yield cur
         if commit:
             conn.commit()

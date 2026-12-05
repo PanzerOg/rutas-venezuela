@@ -140,45 +140,74 @@ docker compose down -v && docker compose up -d
 - **Diagrama ERE corregido:** [`docs/ER_RutasVenezuela_Corregido.drawio`](./docs/ER_RutasVenezuela_Corregido.drawio)
 - **Modelo Relacional y Restricciones LPO:** [`docs/01_modelo_relacional_y_correcciones_er.md`](./docs/01_modelo_relacional_y_correcciones_er.md)
 - **Plan de Trabajo Paralelo (3 integrantes):** [`docs/02_plan_equipo_segunda_entrega.md`](./docs/02_plan_equipo_segunda_entrega.md)
+- **Módulo 3 · Arranque, perfiles de prueba e integración:** [`docs/03_m3_integracion.md`](./docs/03_m3_integracion.md)
 - **Servidor MCP local para PostgreSQL:** [`tools/postgres_mcp_server.py`](./tools/postgres_mcp_server.py) y plantilla [`mcp_config.example.json`](./mcp_config.example.json) (solo lectura por defecto mediante `MCP_ALLOW_WRITE=false`; expone `pg_query`, `pg_list_tables`, `pg_describe_table` y `pg_list_routines`).
 
 ---
 
-## 7. Ejecución de la Aplicación Web (Módulo 1), Verificación y Reportes Jaspersoft
+## 7. Despliegue y Ejecución de la Aplicación Web Integrada (M1 + M2 + M3)
 
-> **Responsable Módulo 1:** José Alejandro Montes de Oca Tineo — C.I. 31.066.053
+> **Ambiente de desarrollo único:** Docker Compose (`postgres:16.4-alpine`), Python 3.12 + FastAPI + `psycopg2` (SQL puro, sin ORM), Frontend HTML5/Tailwind/JS ES6 y JasperReports 6.21+.
+> **SGBD Relacional:** PostgreSQL 16.4 (zona horaria `America/Caracas`, UTF-8, sin PostGIS).
+> **Equipo (Grupo 8 · NRC 16375):**
+> - **Módulo 1 (Territorio, Hitos Turísticos y RA):** José Alejandro Montes de Oca Tineo — C.I. 31.066.053
+> - **Módulo 2 (Red Vial, Paradas, Rutas e Historiales):** Andrea Valentina Gamarra Rengifo — C.I. 28.492.138
+> - **Módulo 3 (Actores, Seguridad, Experiencias, Credenciales e Incidencias):** Leonardo Enrique Chacón Agraz — C.I. 31.895.402
 
-### A. Entorno Virtual Python (ubicado en el repositorio) y Arranque del Servidor
+### A. Entorno Virtual Python y Arranque del Servidor
 
-Con el contenedor Docker PostgreSQL en ejecución (`docker compose up -d`), crea el entorno virtual dentro de `backend/.venv` (sin caché en disco para ahorrar espacio):
+Con el contenedor Docker PostgreSQL en ejecución (`docker compose up -d`, habiendo creado `.env` a partir de `.env.example` antes de inicializar el volumen), crea e instala el entorno virtual en `backend/.venv`:
 
 ```powershell
 python -m venv --system-site-packages .\backend\.venv
 .\backend\.venv\Scripts\pip.exe install --no-cache-dir -r .\backend\requirements.txt
 ```
 
-Para iniciar el servidor FastAPI (que sirve la API REST y los archivos estáticos ES6 de `frontend/` en el mismo puerto):
+Para iniciar el servidor FastAPI (que sirve la API REST unificada de M1, M2 y M3 junto con los archivos estáticos de `frontend/` en el mismo puerto):
 
 ```powershell
-cd backend
-.\.venv\Scripts\uvicorn.exe app.main:app --reload --host 127.0.0.1 --port 8000
+.\backend\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir .\backend --reload --host 127.0.0.1 --port 8000
 ```
 
 Luego abre en el navegador:
-- **Aplicación Web (Módulo 1 completo):** `http://localhost:8000/`
+- **Aplicación Web Unificada (Login RBAC + M1 + M2 + M3):** `http://localhost:8000/`
+- **Portal independiente de Módulo 3:** `http://localhost:8000/modulo-3/`
 - **Documentación interactiva OpenAPI/Swagger:** `http://localhost:8000/docs`
 
-### B. Scripts de Verificación Automatizada (BD + Triggers + Seguridad + API)
+### B. Credenciales de Demostración por Rol PostgreSQL (`SET LOCAL ROLE`)
 
-- **Carga de scripts SQL M1, pruebas de triggers diferidos, PL/pgSQL, cuentas por rol y consulta JRXML:**
+Todos los usuarios de prueba comparten la contraseña **`RutasDemo2026!`** (también disponibles con botones de 1 clic en la pantalla de login):
+
+| Perfil / Rol Web | Rol PostgreSQL | Tipo de Actor | Identificador | Complemento | Alcance principal |
+|---|---|---|---|---|---|
+| **Admin / Dev (Global)** | `rol_admin_rutas` | `Ente` | `G-99000004-0` | _(ninguno)_ | Acceso total M1 + M2 + M3, Territorio, Actores y Reportes |
+| **Ente Público** | `rol_ente_publico` | `Ente` | `G-99000001-0` | _(ninguno)_ | Gestión de Hitos/RA, Tramos/Paradas/Rutas Fijas, Bandeja de Incidencias y Reportes |
+| **Visitante** | `rol_visitante` | `Visitante` | `V-90000001` | `Cedula` | Visor RA 3D, Rutas Dinámicas (`RF-VA-02`), Historiales, Credenciales, Reseñas e Incidencias |
+| **Guía Turístico** | `rol_guia` | `Guia` | `RTN-DEMO-1` | `LIC-DEMO-1` | Consulta M1/M2, Experiencias asignadas, Canje de Credenciales e Incidencias |
+| **Comercio Aliado** | `rol_comercio` | `Comercio` | `J-99000001-0` | _(ninguno)_ | Consulta M1/M2, Gestión de Experiencias Promocionales y Validación de Credenciales |
+
+### C. Scripts de Verificación Automatizada (BD + Triggers + Seguridad + API)
+
+- **Auditoría integral de integración M1 + M2 + M3 (52 tablas con datos, 30 vistas y RBAC HTTP para los 5 roles):**
   ```powershell
-  python .\tools\verify_db_m1.py
+  # Con uvicorn escuchando o ajustando VERIFY_BASE_URL (por defecto http://127.0.0.1:8011)
+  $env:VERIFY_BASE_URL="http://127.0.0.1:8000"
+  .\backend\.venv\Scripts\python.exe .\tools\verify_integracion_completa.py
   ```
-- **Pruebas end-to-end de la API FastAPI y entrega del Frontend:**
+- **Pruebas integrales de BD, atributos derivados, DCL, triggers y `.jrxml` del Módulo 2:**
+  ```powershell
+  .\backend\.venv\Scripts\python.exe .\tools\verify_db_m2.py
+  ```
+- **Pruebas end-to-end de la API FastAPI y Frontend del Módulo 1:**
   ```powershell
   .\backend\.venv\Scripts\python.exe .\tools\verify_api_m1.py
   ```
 
-### C. Reporte Estratégico en Jaspersoft Studio
+### D. Reportes Estratégicos en Jaspersoft Studio
 
-La plantilla lista para compilar e imprimir en PDF/HTML/XLSX está en [`reports/01_m1_inventario_patrimonial.jrxml`](./reports/01_m1_inventario_patrimonial.jrxml). Consulta la guía paso a paso de instalación, configuración del conector JDBC de PostgreSQL y ejecución con parámetros en [`docs/03_guia_jaspersoft.md`](./docs/03_guia_jaspersoft.md).
+Las 3 plantillas listas para compilar e imprimir en PDF/HTML/XLSX (conectadas con `usr_reportes` / `svc_rutas_reportes`) están en:
+- **Módulo 1 — Inventario Patrimonial y Conservación:** [`reports/01_m1_inventario_patrimonial.jrxml`](./reports/01_m1_inventario_patrimonial.jrxml)
+- **Módulo 2 — Matriz de Conectividad y Aforo de Transbordos:** [`reports/02_m2_conectividad_aforo_transbordos.jrxml`](./reports/02_m2_conectividad_aforo_transbordos.jrxml)
+- **Módulo 3 — Observatorio de Severidad y Cumplimiento de Incidencias:** [`reports/03_m3_observatorio_incidencias.jrxml`](./reports/03_m3_observatorio_incidencias.jrxml)
+
+Consulta la guía paso a paso de instalación, configuración del conector JDBC de PostgreSQL y solución de errores en [`docs/03_guia_jaspersoft.md`](./docs/03_guia_jaspersoft.md).
