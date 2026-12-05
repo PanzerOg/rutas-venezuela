@@ -12,6 +12,7 @@ Descripción: Pruebas integrales E2E HTTP sobre la API FastAPI del Módulo 2
 """
 from __future__ import annotations
 
+import os
 import re
 import sys
 from pathlib import Path
@@ -60,6 +61,21 @@ def run_api_tests() -> None:
     m2_paths = [p for p in app.openapi()["paths"] if p.startswith("/api/m2/")]
     assert len(m2_paths) >= 20, f"Se esperaban >=20 rutas /api/m2/, hay {len(m2_paths)}"
     print(f"  [PASS] /api/health -> m2_infraestructura=True | {len(m2_paths)} endpoints /api/m2/* registrados")
+
+    # Autenticación RBAC unificada (Admin) para habilitar pruebas E2E completas
+    r_login = client.post(
+        "/api/auth/login",
+        json={
+            "tipo_actor": "Ente",
+            "identificador": os.getenv("M3_ADMIN_RIF", "G-99000004-0"),
+            "complemento": None,
+            "contrasena": "RutasDemo2026!",
+        },
+    )
+    assert r_login.status_code == 200, f"Login Admin falló: {r_login.status_code} {r_login.text}"
+    token = r_login.json()["access_token"]
+    client.headers.update({"Authorization": f"Bearer {token}"})
+    print("  [PASS] POST /api/auth/login (Admin) -> Bearer token activo")
 
     print("\n--- 3. Listados Paginados, Consultas Complejas y Reporte Estratégico ---")
     for path, min_total in [
