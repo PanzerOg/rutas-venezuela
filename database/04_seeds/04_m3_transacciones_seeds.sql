@@ -32,7 +32,13 @@ BEGIN
     SELECT id_validador INTO STRICT v_validador FROM Guia_Turistico WHERE nro_rtn = 'RTN-DEMO-1';
     SELECT array_agg(id_elem_servicio ORDER BY id_elem_servicio) INTO v_servicios FROM VW_M3_SERVICIOS;
 
-    FOR r_hito IN SELECT * FROM Hito_Turistico ORDER BY id_elem_afectable LIMIT 12 LOOP
+    FOR r_hito IN
+        SELECT cod_estado, cod_municipio, cod_parroquia, nombre_hito, id_elem_afectable,
+               libre_acceso, estado_operativo, id_elem_servicio, id_obj_evaluable
+        FROM Hito_Turistico
+        ORDER BY id_elem_afectable
+        LIMIT 12
+    LOOP
         v_i := v_i + 1;
         SELECT t.id_usuario INTO STRICT v_ente FROM Tutela t JOIN Ente_Publico e USING (id_usuario)
         WHERE (t.cod_estado,t.cod_municipio,t.cod_parroquia,t.nombre_hito) =
@@ -93,7 +99,12 @@ BEGIN
     END LOOP;
 
     v_i := 0;
-    FOR r_ruta IN SELECT * FROM VW_M3_RUTAS ORDER BY cod_estado,cod_municipio,nombre_ruta LIMIT 12 LOOP
+    FOR r_ruta IN
+        SELECT cod_estado, cod_municipio, nombre_ruta
+        FROM VW_M3_RUTAS
+        ORDER BY cod_estado, cod_municipio, nombre_ruta
+        LIMIT 12
+    LOOP
         v_i := v_i + 1;
         v_guia := v_guias[(v_i-1)%cardinality(v_guias)+1];
         v_comercio := v_comercios[(v_i-1)%cardinality(v_comercios)+1];
