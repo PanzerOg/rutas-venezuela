@@ -222,7 +222,7 @@ def run_integrity_tests():
         with c_rep.cursor() as cur:
             cur.execute("SELECT COUNT(*) FROM VW_M1_INVENTARIO_PATRIMONIAL;")
             # pyrefly: ignore[unsupported-operation]
-            assert cur.fetchone()[0] == 18
+            assert cur.fetchone()[0] == 30
             try:
                 cur.execute("DELETE FROM Hito_Turistico;")
                 raise AssertionError("usr_reportes no deberia poder borrar!")
@@ -278,7 +278,7 @@ def test_jrxml_query():
                 "estado_operativo": None, "id_categoria": None,
             })
             all_rows = cur.fetchall()
-            assert len(all_rows) == 18, f"Esperaba 18 hitos en reporte sin filtros, obtuvo {len(all_rows)}"
+            assert len(all_rows) == 30, f"Esperaba 30 hitos en reporte sin filtros, obtuvo {len(all_rows)}"
             cur.execute(sql_pg, {
                 "cod_estado": "DC", "cod_municipio": "LIB", "cod_parroquia": None,
                 "estado_operativo": "Disponible", "id_categoria": 1,

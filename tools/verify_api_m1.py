@@ -49,7 +49,7 @@ def run_api_tests():
 
     health = health_check()
     assert health["status"] == "ok"
-    assert health["hitos_registrados"] == 18, f"Esperaba 18 hitos, obtuvo {health['hitos_registrados']}"
+    assert health["hitos_registrados"] == 30, f"Esperaba 30 hitos, obtuvo {health['hitos_registrados']}"
     assert health["modulos_activos"]["m1_patrimonio"] is True
     print("[PASS] /api/health:", health, flush=True)
 
@@ -58,7 +58,7 @@ def run_api_tests():
         ("estados", m1.list_estados(page=1, page_size=5, sort_by="cod_estado", sort_dir="asc", q=None), 10),
         ("municipios?q=Sucre", m1.list_municipios(page=1, page_size=10, sort_by=None, sort_dir="asc", cod_estado=None, q="Sucre"), 2),
         ("parroquias?q=San", m1.list_parroquias(page=1, page_size=10, sort_by=None, sort_dir="asc", cod_estado=None, cod_municipio=None, tipo_demarcacion=None, q="San"), 3),
-        ("hitos", m1.list_hitos(page=1, page_size=10, sort_by="elevacion", sort_dir="desc", cod_estado=None, cod_municipio=None, cod_parroquia=None, estado_operativo=None, estado_conservacion=None, libre_acceso=None, id_categoria=None, q=None), 18),
+        ("hitos", m1.list_hitos(page=1, page_size=10, sort_by="elevacion", sort_dir="desc", cod_estado=None, cod_municipio=None, cod_parroquia=None, estado_operativo=None, estado_conservacion=None, libre_acceso=None, id_categoria=None, q=None), 30),
         ("anclajes-ra?cod_estado=DC", m1.list_anclajes_ra(page=1, page_size=10, sort_by=None, sort_dir="asc", cod_estado="DC", cod_recurso_3d=None, tipo_recurso=None, nombre_hito=None, q=None), 5),
         ("eventos", m1.list_eventos(page=1, page_size=10, sort_by="fecha_inicio", sort_dir="asc", tipo_evento=None, cod_estado=None, q=None), 8),
     ]
@@ -237,7 +237,7 @@ def run_api_tests():
             rotacion=0.0,
             radio_activacion_m=180.0,
             escala=1.0,
-            hipervinculo_info="https://rutasvenezuela.ve/ar/prueba",
+            hipervinculo_info="https://es.wikipedia.org/wiki/Plaza_Bol%C3%ADvar_de_Caracas",
         )
     )
     assert r_anc is not None, "create_anclaje_ra no devolvio registro"
@@ -265,8 +265,8 @@ def run_api_tests():
     )
     kpis = rep["kpis"]
     assert kpis is not None, "Reporte no devolvio KPIs"
-    assert kpis["total_hitos"] == 18
-    assert rep["total"] == 18
+    assert kpis["total_hitos"] == 30
+    assert rep["total"] == 30
 
     csv_resp = m1.export_reporte_inventario_csv(
         cod_estado=None, cod_municipio=None, cod_parroquia=None,
@@ -283,13 +283,13 @@ def run_api_tests():
 
     csv_text = asyncio.run(_read_csv_body(csv_resp))
     lines = [ln for ln in csv_text.splitlines() if ln.strip()]
-    assert len(lines) == 19, f"Esperaba 1 cabecera + 18 filas CSV, obtuvo {len(lines)}"
-    print(f"[PASS] Reporte Estratégico M1 (18 hitos KPI) + CSV ({len(lines)} líneas)", flush=True)
+    assert len(lines) == 31, f"Esperaba 1 cabecera + 30 filas CSV, obtuvo {len(lines)}"
+    print(f"[PASS] Reporte Estratégico M1 (30 hitos KPI) + CSV ({len(lines)} líneas)", flush=True)
 
     # 9. Confirmación final sin datos residuales
     final_health = health_check()
-    assert final_health["hitos_registrados"] == 18
-    print("\nTODAS LAS PRUEBAS E2E DE API Y FRONTEND M1 PASARON (BD LIMPIA CON 18 HITOS).", flush=True)
+    assert final_health["hitos_registrados"] == 30
+    print("\nTODAS LAS PRUEBAS E2E DE API Y FRONTEND M1 PASARON (BD LIMPIA CON 30 HITOS).", flush=True)
 
 
 if __name__ == "__main__":

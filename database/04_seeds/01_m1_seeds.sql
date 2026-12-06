@@ -83,18 +83,18 @@ INSERT INTO Categoria (id_categoria, nombre_categoria, descripcion) VALUES
 (7, 'Edificio Institucional', 'Sedes historicas de gobierno, palacios legislativos y academias.'),
 (8, 'Fortificacion Colonial', 'Castillos, fortines y estructuras defensivas del periodo colonial.');
 
--- 5. RESERVA DE CLAVES SUSTITUTAS DE CATEGORÍA U PARA LOS 18 HITOS DE M1 (IDs 1..18)
+-- 5. RESERVA DE CLAVES SUSTITUTAS DE CATEGORÍA U PARA LOS 30 HITOS DE M1 (IDs 1..30)
 INSERT INTO Punto_Itinerario (id_punto_itin)
-SELECT gs FROM generate_series(1, 18) AS gs;
+SELECT gs FROM generate_series(1, 30) AS gs;
 
 INSERT INTO Elemento_Afectable (id_elem_afectable)
-SELECT gs FROM generate_series(1, 18) AS gs;
+SELECT gs FROM generate_series(1, 30) AS gs;
 
 INSERT INTO Objeto_Evaluable (id_obj_evaluable)
-SELECT gs FROM generate_series(1, 18) AS gs;
+SELECT gs FROM generate_series(1, 30) AS gs;
 
 INSERT INTO Elemento_Servicio (id_elem_servicio)
-SELECT gs FROM generate_series(1, 18) AS gs;
+SELECT gs FROM generate_series(1, 30) AS gs;
 
 -- 6. HITOS TURÍSTICOS (18 hitos reales en Venezuela)
 --    Incluye:
@@ -197,7 +197,68 @@ INSERT INTO Hito_Turistico (
 ('BO', 'ANG', 'CAT', 'Plaza Bolivar',
  'Antigua Plaza Mayor de Angostura rodeada por la Casa del Congreso de Angostura y la Catedral de Ciudad Bolivar.',
  'Cerrado permanentemente', TRUE, 'Critico',
- 8.144920, -63.549810, 48.00, 18, 18, 18, 18);
+ 8.144920, -63.549810, 48.00, 18, 18, 18, 18),
+
+-- Hitos adicionales (IDs 19..30) para mayor cobertura nacional y volumen en reportes
+('DC', 'LIB', 'CAT', 'Catedral Metropolitana de Caracas',
+ 'Templo colonial fundado en el siglo XVII frente a la Plaza Bolivar, sede episcopal con capillas historicas.',
+ 'Disponible', TRUE, 'Bueno',
+ 10.506790, -66.913980, 903.00, 19, 19, 19, 19),
+
+('DC', 'LIB', 'ALT', 'Cuartel San Carlos',
+ 'Edificacion militar historica del siglo XVIII en la parroquia Altagracia, testimonio arquitectonico colonial.',
+ 'En restauracion', FALSE, 'Deteriorado',
+ 10.513150, -66.911920, 926.00, 20, 20, 20, 20),
+
+('MI', 'BAR', 'ELC', 'Museo del Transporte Guillermo Jose Schael',
+ 'Complejo expositivo al este de Caracas con locomotoras, automoviles clasicos y aeronaves historicas.',
+ 'Disponible', FALSE, 'Bueno',
+ 10.489210, -66.835420, 868.00, 21, 21, 21, 21),
+
+('MI', 'BRZ', 'HIG', 'Malecon y Faro de Higuerote',
+ 'Paseo costero barloventeno frente al Mar Caribe, punto de encuentro artesanal y salida hacia las costas de Miranda.',
+ 'Disponible', TRUE, 'Bueno',
+ 10.483210, -66.100420, 5.00, 22, 22, 22, 22),
+
+('FA', 'MIR', 'SAN', 'Casa de las Ventanas de Hierro',
+ 'Casona patrimonial coriana del siglo XVIII declarada Patrimonio de la Humanidad con rejas forjadas sevillanas.',
+ 'Disponible', FALSE, 'Optimo',
+ 11.409880, -69.677420, 22.00, 23, 23, 23, 23),
+
+('NE', 'ARI', 'ASU', 'Castillo Santa Rosa de la Eminencia',
+ 'Fortaleza colonial en la cima del cerro sobre La Asuncion, escenario de la defensa de Margarita en 1815.',
+ 'Disponible', FALSE, 'Bueno',
+ 11.035120, -63.861450, 96.00, 24, 24, 24, 24),
+
+('ZU', 'MAR', 'CHI', 'Basilica de Nuestra Senora de Chiquinquira',
+ 'Santuario emblematico del Zulia en el Paseo Ciencias de Maracaibo, epicentro de la devocion a La Chinita.',
+ 'Disponible', TRUE, 'Optimo',
+ 10.642910, -71.616420, 14.00, 25, 25, 25, 25),
+
+('ZU', 'MAR', 'SLU', 'Teatro Baralt',
+ 'Joyero arquitectonico marabino inaugurado en 1883 y reconstruido en 1932, cuna de la proyeccion cinematografica en Venezuela.',
+ 'Disponible', FALSE, 'Optimo',
+ 10.641620, -71.609510, 11.00, 26, 26, 26, 26),
+
+('AR', 'GIR', 'CHO', 'Malecon de Puerto Colombia en Choroni',
+ 'Bahia costera de la Cordillera de la Costa rodeada de cacaotales, tambores tradicionales y embarcaciones pesqueras.',
+ 'Disponible', TRUE, 'Bueno',
+ 10.501920, -67.606120, 4.00, 27, 27, 27, 27),
+
+('AR', 'LIB', 'SJO', 'Plaza Bolivar',
+ 'Plaza centrica del municipio Libertador de Aragua (Palo Negro), punto civico y comunitario tradicional.',
+ 'Disponible', TRUE, 'Regular',
+ 10.178450, -67.541920, 438.00, 28, 28, 28, 28),
+
+('BO', 'ANG', 'CAT', 'Casa del Congreso de Angostura',
+ 'Palacio historico de 1776 donde se instalo el Congreso de Angostura en 1819 y se fundo el Correo del Orinoco.',
+ 'Disponible', FALSE, 'Optimo',
+ 8.145210, -63.549350, 49.00, 29, 29, 29, 29),
+
+('BA', 'BOL', 'BAR', 'Mirador y Plaza de Barinitas',
+ 'Balcon andino-llanero en el piedemonte de Barinas con artesania local y acceso hacia los bosques de niebla.',
+ 'Disponible', TRUE, 'Bueno',
+ 8.760420, -70.411950, 512.00, 30, 30, 30, 30);
 
 -- 7. CLASIFICACIÓN DE HITOS POR CATEGORÍA (HITO_CATEGORIA)
 INSERT INTO Hito_Categoria (cod_estado, cod_municipio, cod_parroquia, nombre_hito, id_categoria) VALUES
@@ -232,7 +293,26 @@ INSERT INTO Hito_Categoria (cod_estado, cod_municipio, cod_parroquia, nombre_hit
 ('SU', 'SUC', 'SIN', 'Castillo San Antonio de la Eminencia', 1),
 ('SU', 'SUC', 'SIN', 'Castillo San Antonio de la Eminencia', 8),
 ('BO', 'ANG', 'CAT', 'Plaza Bolivar', 1),
-('BO', 'ANG', 'CAT', 'Plaza Bolivar', 3);
+('BO', 'ANG', 'CAT', 'Plaza Bolivar', 3),
+('DC', 'LIB', 'CAT', 'Catedral Metropolitana de Caracas', 1),
+('DC', 'LIB', 'ALT', 'Cuartel San Carlos', 1),
+('DC', 'LIB', 'ALT', 'Cuartel San Carlos', 8),
+('MI', 'BAR', 'ELC', 'Museo del Transporte Guillermo Jose Schael', 2),
+('MI', 'BRZ', 'HIG', 'Malecon y Faro de Higuerote', 3),
+('MI', 'BRZ', 'HIG', 'Malecon y Faro de Higuerote', 4),
+('FA', 'MIR', 'SAN', 'Casa de las Ventanas de Hierro', 1),
+('FA', 'MIR', 'SAN', 'Casa de las Ventanas de Hierro', 2),
+('NE', 'ARI', 'ASU', 'Castillo Santa Rosa de la Eminencia', 1),
+('NE', 'ARI', 'ASU', 'Castillo Santa Rosa de la Eminencia', 8),
+('ZU', 'MAR', 'CHI', 'Basilica de Nuestra Senora de Chiquinquira', 1),
+('ZU', 'MAR', 'SLU', 'Teatro Baralt', 1),
+('ZU', 'MAR', 'SLU', 'Teatro Baralt', 2),
+('AR', 'GIR', 'CHO', 'Malecon de Puerto Colombia en Choroni', 4),
+('AR', 'LIB', 'SJO', 'Plaza Bolivar', 3),
+('BO', 'ANG', 'CAT', 'Casa del Congreso de Angostura', 1),
+('BO', 'ANG', 'CAT', 'Casa del Congreso de Angostura', 7),
+('BA', 'BOL', 'BAR', 'Mirador y Plaza de Barinitas', 3),
+('BA', 'BOL', 'BAR', 'Mirador y Plaza de Barinitas', 4);
 
 -- 8. HORARIOS DE VISITA (HORARIO_HITO)
 --    Obligatorios para todo hito con libre_acceso = FALSE (RR-M1-02)
@@ -281,7 +361,22 @@ INSERT INTO Horario_Hito (cod_estado, cod_municipio, cod_parroquia, nombre_hito,
 ('SU', 'SUC', 'SIN', 'Castillo San Antonio de la Eminencia', 'Domingo', '09:00', '16:30'),
 -- Mercado Principal de Merida (libre_acceso = TRUE con horario referencial)
 ('ME', 'LIB', 'MLL', 'Mercado Principal de Merida', 'Sabado',  '07:00', '17:00'),
-('ME', 'LIB', 'MLL', 'Mercado Principal de Merida', 'Domingo', '07:00', '16:00');
+('ME', 'LIB', 'MLL', 'Mercado Principal de Merida', 'Domingo', '07:00', '16:00'),
+-- Hitos adicionales no libres (RR-M1-02 + cobertura de fines de semana)
+('DC', 'LIB', 'ALT', 'Cuartel San Carlos', 'Sabado',  '09:30', '14:30'),
+('MI', 'BAR', 'ELC', 'Museo del Transporte Guillermo Jose Schael', 'Sabado',  '09:00', '16:30'),
+('MI', 'BAR', 'ELC', 'Museo del Transporte Guillermo Jose Schael', 'Domingo', '09:00', '16:00'),
+('FA', 'MIR', 'SAN', 'Casa de las Ventanas de Hierro', 'Viernes', '09:00', '16:00'),
+('FA', 'MIR', 'SAN', 'Casa de las Ventanas de Hierro', 'Sabado',  '09:00', '16:00'),
+('FA', 'MIR', 'SAN', 'Casa de las Ventanas de Hierro', 'Domingo', '09:30', '14:30'),
+('NE', 'ARI', 'ASU', 'Castillo Santa Rosa de la Eminencia', 'Sabado',  '09:00', '17:00'),
+('NE', 'ARI', 'ASU', 'Castillo Santa Rosa de la Eminencia', 'Domingo', '09:00', '16:00'),
+('ZU', 'MAR', 'SLU', 'Teatro Baralt', 'Jueves',  '10:00', '19:00'),
+('ZU', 'MAR', 'SLU', 'Teatro Baralt', 'Sabado',  '10:00', '20:00'),
+('ZU', 'MAR', 'SLU', 'Teatro Baralt', 'Domingo', '11:00', '18:00'),
+('BO', 'ANG', 'CAT', 'Casa del Congreso de Angostura', 'Martes',  '09:00', '16:00'),
+('BO', 'ANG', 'CAT', 'Casa del Congreso de Angostura', 'Sabado',  '09:30', '15:30'),
+('BO', 'ANG', 'CAT', 'Casa del Congreso de Angostura', 'Domingo', '09:30', '14:30');
 
 -- 9. EVENTOS Y ACTIVIDADES CULTURALES + SEDES
 INSERT INTO Evento_Actividad (id_evento, titulo, descripcion, tipo_evento, fecha_inicio, fecha_fin) VALUES
@@ -308,7 +403,25 @@ INSERT INTO Evento_Actividad (id_evento, titulo, descripcion, tipo_evento, fecha
  'Festival Musical', '2026-12-11 16:00:00', '2026-12-11 21:00:00'),
 (8, 'Atardecer Historico sobre el Golfo de Cariaco',
  'Narracion historica de fortificaciones orientales y musica tradicional sucrense.',
- 'Charla Patrimonial', '2026-12-20 15:30:00', '2026-12-20 18:30:00');
+ 'Charla Patrimonial', '2026-12-20 15:30:00', '2026-12-20 18:30:00'),
+(9, 'Concierto Navideno en la Catedral de Caracas',
+ 'Coro polifonico de aguinaldos tradicionales venezolanos bajo las bovedas coloniales.',
+ 'Concierto', '2026-12-18 17:00:00', '2026-12-18 19:30:00'),
+(10, 'Exhibicion de Automoviles Clasicos del Siglo XX',
+ 'Recorrido comentado por la coleccion historica del transporte terrestre y ferroviario.',
+ 'Exposicion', '2026-12-13 10:00:00', '2026-12-13 16:00:00'),
+(11, 'Noche de Galerias y Forja Colonial en Coro',
+ 'Apertura nocturna comentada en la Casa de las Ventanas de Hierro con artesanos falconianos.',
+ 'Visita Guiada', '2026-12-14 18:00:00', '2026-12-14 21:00:00'),
+(12, 'Ciclo de Cine Patrimonial Zuliano en el Teatro Baralt',
+ 'Proyeccion conmemorativa y conversatorio sobre los origenes del cine nacional en Maracaibo.',
+ 'Festival Cultural', '2026-12-15 16:30:00', '2026-12-15 20:00:00'),
+(13, 'Encuentro de Tambores de la Costa de Choroni',
+ 'Presentacion cultural al atardecer frente al malecon de Puerto Colombia.',
+ 'Festival Musical', '2026-12-21 17:00:00', '2026-12-21 21:30:00'),
+(14, 'Catedra Abierta del Congreso de Angostura',
+ 'Lectura dramatizada del Discurso de Angostura y recorrido por las salas republicanas.',
+ 'Charla Patrimonial', '2026-12-22 10:00:00', '2026-12-22 13:00:00');
 
 INSERT INTO Sede_De_Evento (id_evento, cod_estado, cod_municipio, cod_parroquia, nombre_hito) VALUES
 (1, 'DC', 'LIB', 'CAT', 'Casa Natal del Libertador'),
@@ -320,7 +433,13 @@ INSERT INTO Sede_De_Evento (id_evento, cod_estado, cod_municipio, cod_parroquia,
 (5, 'FA', 'MIR', 'SAG', 'Medanos de Coro'),
 (6, 'ME', 'LIB', 'MLL', 'Mercado Principal de Merida'),
 (7, 'ZU', 'MAR', 'SLU', 'Calle Carabobo'),
-(8, 'SU', 'SUC', 'SIN', 'Castillo San Antonio de la Eminencia');
+(8, 'SU', 'SUC', 'SIN', 'Castillo San Antonio de la Eminencia'),
+(9,  'DC', 'LIB', 'CAT', 'Catedral Metropolitana de Caracas'),
+(10, 'MI', 'BAR', 'ELC', 'Museo del Transporte Guillermo Jose Schael'),
+(11, 'FA', 'MIR', 'SAN', 'Casa de las Ventanas de Hierro'),
+(12, 'ZU', 'MAR', 'SLU', 'Teatro Baralt'),
+(13, 'AR', 'GIR', 'CHO', 'Malecon de Puerto Colombia en Choroni'),
+(14, 'BO', 'ANG', 'CAT', 'Casa del Congreso de Angostura');
 
 -- 10. RECURSOS 3D Y PUNTOS DE ANCLAJE DE REALIDAD AUMENTADA
 --     Un mismo recurso 3D puede proyectarse en múltiples puntos de anclaje con distinta orientación
@@ -332,37 +451,57 @@ INSERT INTO Recurso_3D (cod_recurso_3d, tipo_recurso, descripcion) VALUES
 ('MOD3D_BRUTALISMO_TTC', 'Audiovisual Interactivo', 'Maqueta animada acustica de la Sala Rios Reyna.'),
 ('MOD3D_CINETISMO_CRUZ', 'Modelo 3D', 'Instalacion cinetica virtual de induccion cromatica.'),
 ('MOD3D_CASTILLO_BALUARTE', 'Reconstruccion Historica', 'Reconstruccion defensiva de baluartes coloniales con canones del siglo XVII.'),
-('GUIA_CORO_1527', 'Guia Flotante', 'Flechas y cronologia flotante de la fundacion de Santa Ana de Coro.');
+('GUIA_CORO_1527', 'Guia Flotante', 'Flechas y cronologia flotante de la fundacion de Santa Ana de Coro.'),
+('MOD3D_CATEDRAL_PORTADA', 'Reconstruccion Historica', 'Fachada barroca colonial de la Catedral Metropolitana de Caracas.'),
+('MOD3D_LOCOMOTORA_1900', 'Modelo 3D', 'Maqueta interactiva de locomotora historica del Museo del Transporte.'),
+('MOD3D_TEATRO_BARALT', 'Audiovisual Interactivo', 'Proyeccion historica de la sala principal Art Deco del Teatro Baralt.'),
+('GUIA_ANGOSTURA_1819', 'Guia Flotante', 'Panel interactivo con la linea de tiempo del Congreso de Angostura de 1819.');
 
 INSERT INTO Punto_Anclaje_RA (
     id_anclaje, latitud, longitud, altitud_suelo, azimut, inclinacion, rotacion,
     radio_activacion_m, escala, hipervinculo_info,
     cod_estado, cod_municipio, cod_parroquia, nombre_hito, cod_recurso_3d
 ) VALUES
-(1,  10.506105, -66.914590, 1.80, 135.00,  5.00,  0.00, 180.00, 1.000, 'https://rutasvenezuela.ve/ar/casa-natal-fachada',
+(1,  10.506105, -66.914590, 1.80, 135.00,  5.00,  0.00, 180.00, 1.000, 'https://es.wikipedia.org/wiki/Casa_Natal_del_Libertador',
  'DC', 'LIB', 'CAT', 'Casa Natal del Libertador', 'MOD3D_CASONA_1783'),
-(2,  10.506150, -66.914620, 2.50,  45.00,  0.00, 15.00, 150.00, 0.850, 'https://rutasvenezuela.ve/ar/casa-natal-guia',
+(2,  10.506150, -66.914620, 2.50,  45.00,  0.00, 15.00, 150.00, 0.850, 'https://es.wikipedia.org/wiki/Casa_Natal_del_Libertador',
  'DC', 'LIB', 'CAT', 'Casa Natal del Libertador', 'GUIA_PLAZA_COLONIAL'),
-(3,  10.506385, -66.914645, 3.20, 180.00, -5.00,  0.00, 220.00, 1.250, 'https://rutasvenezuela.ve/ar/plaza-bolivar-ccs',
+(3,  10.506385, -66.914645, 3.20, 180.00, -5.00,  0.00, 220.00, 1.250, 'https://es.wikipedia.org/wiki/Plaza_Bol%C3%ADvar_de_Caracas',
  'DC', 'LIB', 'CAT', 'Plaza Bolivar', 'MOD3D_ESTATUA_BOLIVAR'),
-(4,  10.506410, -66.914690, 2.00,  90.00,  0.00,  0.00, 250.00, 1.000, 'https://rutasvenezuela.ve/ar/guia-casco-caracas',
+(4,  10.506410, -66.914690, 2.00,  90.00,  0.00,  0.00, 250.00, 1.000, 'https://es.wikipedia.org/wiki/Plaza_Bol%C3%ADvar_de_Caracas',
  'DC', 'LIB', 'CAT', 'Plaza Bolivar', 'GUIA_PLAZA_COLONIAL'),
-(5,  10.511760, -66.911440, 4.00,  10.00, 12.00,  0.00, 200.00, 1.400, 'https://rutasvenezuela.ve/ar/panteon-nave',
+(5,  10.511760, -66.911440, 4.00,  10.00, 12.00,  0.00, 200.00, 1.400, 'https://es.wikipedia.org/wiki/Pante%C3%B3n_Nacional_de_Venezuela',
  'DC', 'LIB', 'ALT', 'Panteon Nacional', 'MOD3D_PANTEON_NAVE'),
-(6,  10.499160, -66.897940, 2.20, 225.00,  8.00,  0.00, 200.00, 1.100, 'https://rutasvenezuela.ve/ar/teresa-carreno',
+(6,  10.499160, -66.897940, 2.20, 225.00,  8.00,  0.00, 200.00, 1.100, 'https://es.wikipedia.org/wiki/Teatro_Teresa_Carre%C3%B1o',
  'DC', 'LIB', 'SAG', 'Teatro Teresa Carreno', 'MOD3D_BRUTALISMO_TTC'),
-(7,  10.498125, -66.900155, 1.50, 310.00,  0.00, 20.00, 160.00, 1.000, 'https://rutasvenezuela.ve/ar/macc-cinetismo',
+(7,  10.498125, -66.900155, 1.50, 310.00,  0.00, 20.00, 160.00, 1.000, 'https://es.wikipedia.org/wiki/Museo_de_Arte_Contempor%C3%A1neo_de_Caracas',
  'DC', 'LIB', 'SAG', 'Museo de Arte Contemporaneo de Caracas', 'MOD3D_CINETISMO_CRUZ'),
-(8,  10.493285, -66.854805, 1.80, 120.00,  0.00, 45.00, 120.00, 0.900, 'https://rutasvenezuela.ve/ar/chacao-cinetismo',
+(8,  10.493285, -66.854805, 1.80, 120.00,  0.00, 45.00, 120.00, 0.900, 'https://es.wikipedia.org/wiki/Centro_Cultural_Chacao',
  'MI', 'CHA', 'CHA', 'Centro Cultural Chacao', 'MOD3D_CINETISMO_CRUZ'),
-(9,  11.409425, -69.678900, 2.00,  60.00,  5.00,  0.00, 140.00, 1.000, 'https://rutasvenezuela.ve/ar/coro-cruz-1527',
+(9,  11.409425, -69.678900, 2.00,  60.00,  5.00,  0.00, 140.00, 1.000, 'https://es.wikipedia.org/wiki/Cruz_de_San_Clemente',
  'FA', 'MIR', 'SAN', 'Cruz de San Clemente', 'GUIA_CORO_1527'),
-(10, 10.996850, -63.796310, 3.50, 270.00, -3.00,  0.00, 240.00, 1.500, 'https://rutasvenezuela.ve/ar/borromeo-baluarte',
+(10, 10.996850, -63.796310, 3.50, 270.00, -3.00,  0.00, 240.00, 1.500, 'https://es.wikipedia.org/wiki/Castillo_San_Carlos_de_Borromeo',
  'NE', 'MAN', 'PAM', 'Castillo San Carlos de Borromeo', 'MOD3D_CASTILLO_BALUARTE'),
-(11,  8.597790, -71.144600, 2.50,  15.00,  0.00,  0.00, 200.00, 1.150, 'https://rutasvenezuela.ve/ar/plaza-bolivar-merida',
+(11,  8.597790, -71.144600, 2.50,  15.00,  0.00,  0.00, 200.00, 1.150, 'https://es.wikipedia.org/wiki/Plaza_Bol%C3%ADvar_de_M%C3%A9rida',
  'ME', 'LIB', 'ELL', 'Plaza Bolivar', 'MOD3D_ESTATUA_BOLIVAR'),
-(12, 10.464830, -64.173140, 4.50, 195.00, -8.00,  0.00, 260.00, 1.350, 'https://rutasvenezuela.ve/ar/eminencia-baluarte',
- 'SU', 'SUC', 'SIN', 'Castillo San Antonio de la Eminencia', 'MOD3D_CASTILLO_BALUARTE');
+(12, 10.464830, -64.173140, 4.50, 195.00, -8.00,  0.00, 260.00, 1.350, 'https://es.wikipedia.org/wiki/Castillo_San_Antonio_de_la_Eminencia',
+ 'SU', 'SUC', 'SIN', 'Castillo San Antonio de la Eminencia', 'MOD3D_CASTILLO_BALUARTE'),
+(13, 10.506795, -66.913970, 2.40,  75.00,  4.00,  0.00, 210.00, 1.100, 'https://es.wikipedia.org/wiki/Catedral_de_Caracas',
+ 'DC', 'LIB', 'CAT', 'Catedral Metropolitana de Caracas', 'MOD3D_CATEDRAL_PORTADA'),
+(14, 10.489215, -66.835415, 1.90, 145.00,  2.00, 10.00, 190.00, 1.200, 'https://es.wikipedia.org/wiki/Museo_del_Transporte_de_Caracas',
+ 'MI', 'BAR', 'ELC', 'Museo del Transporte Guillermo Jose Schael', 'MOD3D_LOCOMOTORA_1900'),
+(15, 11.409885, -69.677410, 2.00,  35.00,  0.00,  0.00, 175.00, 1.000, 'https://es.wikipedia.org/wiki/Casa_de_las_Ventanas_de_Hierro',
+ 'FA', 'MIR', 'SAN', 'Casa de las Ventanas de Hierro', 'MOD3D_CASONA_1783'),
+(16, 11.035125, -63.861445, 3.80, 250.00, -4.00,  0.00, 220.00, 1.300, 'https://es.wikipedia.org/wiki/Castillo_Santa_Rosa',
+ 'NE', 'ARI', 'ASU', 'Castillo Santa Rosa de la Eminencia', 'MOD3D_CASTILLO_BALUARTE'),
+(17, 10.642915, -71.616415, 3.00, 320.00,  6.00,  0.00, 230.00, 1.250, 'https://es.wikipedia.org/wiki/Bas%C3%ADlica_de_Nuestra_Se%C3%B1ora_de_Chiquinquir%C3%A1_(Maracaibo)',
+ 'ZU', 'MAR', 'CHI', 'Basilica de Nuestra Senora de Chiquinquira', 'MOD3D_CATEDRAL_PORTADA'),
+(18, 10.641625, -71.609505, 2.20, 110.00,  5.00,  0.00, 200.00, 1.150, 'https://es.wikipedia.org/wiki/Teatro_Baralt',
+ 'ZU', 'MAR', 'SLU', 'Teatro Baralt', 'MOD3D_TEATRO_BARALT'),
+(19,  8.145215, -63.549345, 2.10, 205.00,  0.00,  0.00, 220.00, 1.050, 'https://es.wikipedia.org/wiki/Casa_del_Congreso_de_Angostura',
+ 'BO', 'ANG', 'CAT', 'Casa del Congreso de Angostura', 'GUIA_ANGOSTURA_1819'),
+(20, 10.501925, -67.606115, 1.60, 285.00,  0.00, 30.00, 200.00, 1.000, 'https://es.wikipedia.org/wiki/Choron%C3%AD',
+ 'AR', 'GIR', 'CHO', 'Malecon de Puerto Colombia en Choroni', 'GUIA_PLAZA_COLONIAL');
 
 -- 11. SINCRONIZACIÓN DE SECUENCIAS DE IDENTIDAD (sin subconsultas en SELECT)
 SELECT setval(pg_get_serial_sequence('punto_itinerario', 'id_punto_itin'), COALESCE(MAX(id_punto_itin), 1)) FROM Punto_Itinerario;

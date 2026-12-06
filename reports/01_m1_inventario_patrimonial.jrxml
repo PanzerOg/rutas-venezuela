@@ -102,21 +102,21 @@ ORDER BY v.nombre_estado, v.nombre_municipio, v.nombre_parroquia, v.nombre_hito]
                 <graphicElement><pen lineWidth="0.0"/></graphicElement>
             </rectangle>
             <staticText>
-                <reportElement x="14" y="8" width="540" height="24" forecolor="#FFFFFF" uuid="11111111-1111-4111-8111-000000000002"/>
+                <reportElement x="12" y="8" width="650" height="24" forecolor="#FFFFFF" uuid="11111111-1111-4111-8111-000000000002"/>
                 <textElement verticalAlignment="Middle">
-                    <font size="16" isBold="true"/>
+                    <font size="13" isBold="true"/>
                 </textElement>
                 <text><![CDATA[RUTAS VENEZUELA — INVENTARIO PATRIMONIAL Y CONSERVACIÓN]]></text>
             </staticText>
             <staticText>
-                <reportElement x="14" y="33" width="540" height="18" forecolor="#DBEAFE" uuid="11111111-1111-4111-8111-000000000003"/>
+                <reportElement x="12" y="33" width="650" height="18" forecolor="#DBEAFE" uuid="11111111-1111-4111-8111-000000000003"/>
                 <textElement verticalAlignment="Middle">
                     <font size="9"/>
                 </textElement>
                 <text><![CDATA[Módulo 1 · Planificación de mantenimiento y presupuestos patrimoniales | Autor: José Alejandro Montes de Oca Tineo]]></text>
             </staticText>
             <textField pattern="dd/MM/yyyy HH:mm">
-                <reportElement x="620" y="10" width="168" height="18" forecolor="#F59E0B" uuid="11111111-1111-4111-8111-000000000004"/>
+                <reportElement x="668" y="10" width="122" height="18" forecolor="#F59E0B" uuid="11111111-1111-4111-8111-000000000004"/>
                 <textElement textAlignment="Right" verticalAlignment="Middle">
                     <font size="9" isBold="true"/>
                 </textElement>

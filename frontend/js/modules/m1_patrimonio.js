@@ -228,7 +228,8 @@ async function renderTerritorio(container, ctx) {
                         <label class="block text-sm font-medium text-gray-700 mb-1">Código de Estado (máx. 6) *</label>
                         <input name="cod_estado" value="${escapeHtml(row?.cod_estado || "")}" ${isEdit ? "readonly" : "required"}
                             maxlength="6" placeholder="Ej. AR"
-                            class="w-full border border-gray-300 rounded-lg px-3 py-2 uppercase ${isEdit ? "bg-gray-100" : ""}">
+                            class="w-full border border-gray-300 rounded-lg px-3 py-2 uppercase ${isEdit ? "bg-gray-100 cursor-not-allowed" : ""}">
+                        ${isEdit ? '<p class="text-xs text-gray-500 mt-1"><i class="fa-solid fa-key mr-1"></i>Clave primaria identificadora (inmutable desde el formulario de edición).</p>' : ""}
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">Nombre Oficial del Estado *</label>
@@ -293,7 +294,8 @@ async function renderTerritorio(container, ctx) {
                         <label class="block text-sm font-medium text-gray-700 mb-1">Código de Municipio *</label>
                         <input name="cod_municipio" value="${escapeHtml(row?.cod_municipio || "")}" ${isEdit ? "readonly" : "required"}
                             maxlength="10" placeholder="Ej. GIR"
-                            class="w-full border border-gray-300 rounded-lg px-3 py-2 uppercase ${isEdit ? "bg-gray-100" : ""}">
+                            class="w-full border border-gray-300 rounded-lg px-3 py-2 uppercase ${isEdit ? "bg-gray-100 cursor-not-allowed" : ""}">
+                        ${isEdit ? '<p class="text-xs text-gray-500 mt-1"><i class="fa-solid fa-key mr-1"></i>Clave primaria identificadora (inmutable desde el formulario de edición).</p>' : ""}
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">Nombre del Municipio *</label>
@@ -360,7 +362,8 @@ async function renderTerritorio(container, ctx) {
                             <label class="block text-sm font-medium text-gray-700 mb-1">Código de Parroquia *</label>
                             <input name="cod_parroquia" value="${escapeHtml(row?.cod_parroquia || "")}" ${isEdit ? "readonly" : "required"}
                                 maxlength="10" placeholder="Ej. CHUAO"
-                                class="w-full border border-gray-300 rounded-lg px-3 py-2 uppercase ${isEdit ? "bg-gray-100" : ""}">
+                                class="w-full border border-gray-300 rounded-lg px-3 py-2 uppercase ${isEdit ? "bg-gray-100 cursor-not-allowed" : ""}">
+                            ${isEdit ? '<p class="text-xs text-gray-500 mt-1"><i class="fa-solid fa-key mr-1"></i>Clave primaria identificadora (inmutable desde el formulario de edición).</p>' : ""}
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-1">Tipo de Demarcación *</label>
@@ -970,8 +973,8 @@ async function renderHitos(container, ctx) {
                                 <p class="text-gray-600 mt-1">${escapeHtml(f.descripcion)}</p>
                             </div>
                             <div class="flex flex-col items-end space-y-1.5">
-                                ${badgeOperativo(f.estado_operativo)}
-                                ${badgeConservacion(f.estado_conservacion)}
+                                <div class="flex items-center space-x-2"><span class="text-xs text-gray-500">Estado operativo:</span>${badgeOperativo(f.estado_operativo)}</div>
+                                <div class="flex items-center space-x-2"><span class="text-xs text-gray-500">Conservación:</span>${badgeConservacion(f.estado_conservacion)}</div>
                                 <span class="text-xs text-gray-600">${f.libre_acceso ? "Libre acceso al público" : "Acceso controlado por horario"}</span>
                             </div>
                         </div>
@@ -1043,8 +1046,16 @@ async function renderHitos(container, ctx) {
                                     det.anclajes_ra.length
                                         ? `<ul class="space-y-1.5 text-xs">${det.anclajes_ra
                                               .map(
-                                                  (a) =>
-                                                      `<li class="p-2 bg-gray-50 rounded border flex justify-between"><span><strong>${escapeHtml(a.cod_recurso_3d)}</strong> · ${escapeHtml(a.tipo_recurso)}</span><span class="font-mono">Radio ${a.radio_activacion_m}m · Az ${a.azimut}&deg;</span></li>`
+                                                  (a, aIdx) =>
+                                                      `<li class="p-2 bg-gray-50 rounded border flex items-center justify-between gap-2">
+                                                        <div>
+                                                            <div><strong>${escapeHtml(a.cod_recurso_3d)}</strong> · ${escapeHtml(a.tipo_recurso)}</div>
+                                                            <div class="font-mono text-[11px] text-gray-500">Radio ${a.radio_activacion_m}m · Az ${a.azimut}&deg; · Esc ${a.escala}x</div>
+                                                        </div>
+                                                        <button type="button" data-ficha-visor="${aIdx}" class="px-2 py-1 rounded bg-primary text-white hover:bg-blue-900 font-medium shrink-0">
+                                                            <i class="fa-solid fa-cube mr-1"></i> Proyectar 3D
+                                                        </button>
+                                                      </li>`
                                               )
                                               .join("")}</ul>`
                                         : '<p class="text-xs text-gray-400 italic">No posee anclajes de Realidad Aumentada.</p>'
@@ -1120,6 +1131,23 @@ async function renderHitos(container, ctx) {
                         openFichaIntegral(row);
                     } catch (err) {
                         ctx.showToast(err.message, "error");
+                    }
+                });
+            });
+
+            body.querySelectorAll("[data-ficha-visor]").forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    const anc = det.anclajes_ra[Number(btn.getAttribute("data-ficha-visor"))];
+                    if (anc) {
+                        openVisor3DModal(
+                            {
+                                ...anc,
+                                nombre_hito: f.nombre_hito,
+                                nombre_estado: f.nombre_estado,
+                                nombre_parroquia: f.nombre_parroquia,
+                            },
+                            ctx
+                        );
                     }
                 });
             });
@@ -1412,8 +1440,18 @@ async function renderHorariosEventos(container, ctx) {
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-1">Tipo de Evento *</label>
-                            <input name="tipo_evento" required maxlength="60" value="${escapeHtml(row?.tipo_evento || "Visita Guiada")}"
+                            <input name="tipo_evento" list="m1-tipos-evento" required maxlength="60" value="${escapeHtml(row?.tipo_evento || "Visita Guiada")}"
                                 class="w-full border rounded-lg px-3 py-2 text-sm">
+                            <datalist id="m1-tipos-evento">
+                                <option value="Visita Guiada">
+                                <option value="Concierto">
+                                <option value="Exposicion">
+                                <option value="Festival Cultural">
+                                <option value="Festival Musical">
+                                <option value="Feria Gastronomica">
+                                <option value="Ecoturismo">
+                                <option value="Charla Patrimonial">
+                            </datalist>
                         </div>
                     </div>
                     <div>
@@ -1779,7 +1817,559 @@ const VISOR_PRESETS = [
     { label: "Centro Histórico Coro", lat: 11.409425, lon: -69.6789, elev: 2.0, extra: 0 },
     { label: "Plaza Bolívar Mérida", lat: 8.59779, lon: -71.1446, elev: 2.5, extra: 0 },
     { label: "Castillo San Antonio Cumaná", lat: 10.46483, lon: -64.17314, elev: 4.5, extra: 0 },
+    { label: "Maracaibo (Chinita / Baralt)", lat: 10.6429, lon: -71.6164, elev: 2.5, extra: 900 },
+    { label: "Pampatar / La Asunción", lat: 10.99685, lon: -63.79631, elev: 3.5, extra: 0 },
 ];
+
+function build3DMesh(codRecurso = "", tipoRecurso = "") {
+    const code = String(codRecurso).toUpperCase();
+    const tipo = String(tipoRecurso);
+
+    const makeBox = (cx, cy, cz, w, h, d, rgba) => {
+        const hw = w / 2, hh = h / 2, hd = d / 2;
+        const v = [
+            [cx - hw, cy - hh, cz - hd], [cx + hw, cy - hh, cz - hd],
+            [cx + hw, cy + hh, cz - hd], [cx - hw, cy + hh, cz - hd],
+            [cx - hw, cy - hh, cz + hd], [cx + hw, cy - hh, cz + hd],
+            [cx + hw, cy + hh, cz + hd], [cx - hw, cy + hh, cz + hd],
+        ];
+        const faces = [
+            { idx: [0, 1, 2, 3], rgba }, { idx: [4, 5, 6, 7], rgba },
+            { idx: [0, 1, 5, 4], rgba }, { idx: [2, 3, 7, 6], rgba },
+            { idx: [1, 2, 6, 5], rgba }, { idx: [0, 3, 7, 4], rgba },
+        ];
+        return { v, faces };
+    };
+
+    const makeGableRoof = (cx, yBase, cz, w, h, d, rgba) => {
+        const hw = w / 2, hd = d / 2;
+        const v = [
+            [cx - hw, yBase, cz - hd], [cx + hw, yBase, cz - hd],
+            [cx + hw, yBase, cz + hd], [cx - hw, yBase, cz + hd],
+            [cx - hw, yBase + h, cz], [cx + hw, yBase + h, cz],
+        ];
+        const faces = [
+            { idx: [0, 1, 5, 4], rgba },
+            { idx: [3, 2, 5, 4], rgba },
+            { idx: [0, 3, 4], rgba },
+            { idx: [1, 2, 5], rgba },
+        ];
+        return { v, faces };
+    };
+
+    const makePyramid = (cx, yBase, cz, w, h, d, rgba) => {
+        const hw = w / 2, hd = d / 2;
+        const v = [
+            [cx - hw, yBase, cz - hd], [cx + hw, yBase, cz - hd],
+            [cx + hw, yBase, cz + hd], [cx - hw, yBase, cz + hd],
+            [cx, yBase + h, cz],
+        ];
+        const faces = [
+            { idx: [0, 1, 2, 3], rgba },
+            { idx: [0, 1, 4], rgba }, { idx: [1, 2, 4], rgba },
+            { idx: [2, 3, 4], rgba }, { idx: [3, 0, 4], rgba },
+        ];
+        return { v, faces };
+    };
+
+    const makeCylinder = (cx, cy, cz, r, h, segs, rgba, axis = "y") => {
+        const hh = h / 2;
+        const v = [];
+        for (let i = 0; i < segs; i++) {
+            const a = (i * 2 * Math.PI) / segs;
+            const ca = Math.cos(a) * r, sa = Math.sin(a) * r;
+            if (axis === "y") v.push([cx + ca, cy - hh, cz + sa]);
+            else if (axis === "x") v.push([cx - hh, cy + ca, cz + sa]);
+            else v.push([cx + ca, cy + sa, cz - hh]);
+        }
+        for (let i = 0; i < segs; i++) {
+            const a = (i * 2 * Math.PI) / segs;
+            const ca = Math.cos(a) * r, sa = Math.sin(a) * r;
+            if (axis === "y") v.push([cx + ca, cy + hh, cz + sa]);
+            else if (axis === "x") v.push([cx + hh, cy + ca, cz + sa]);
+            else v.push([cx + ca, cy + sa, cz + hh]);
+        }
+        const faces = [];
+        const bot = [], top = [];
+        for (let i = 0; i < segs; i++) {
+            const j = (i + 1) % segs;
+            faces.push({ idx: [i, j, segs + j, segs + i], rgba });
+            bot.push(i);
+            top.push(segs + i);
+        }
+        faces.push({ idx: bot, rgba }, { idx: top, rgba });
+        return { v, faces };
+    };
+
+    const merge = (parts) => {
+        const vertices = [];
+        const faces = [];
+        for (const p of parts) {
+            const offset = vertices.length;
+            vertices.push(...p.v);
+            for (const f of p.faces) {
+                faces.push({ idx: f.idx.map((i) => i + offset), rgba: f.rgba });
+            }
+        }
+        return { vertices, faces };
+    };
+
+    if (tipo === "Guia Flotante" || code.startsWith("GUIA")) {
+        return merge([
+            makeCylinder(0, -0.95, 0, 1.35, 0.14, 12, [30, 58, 138, 0.85]),
+            makeCylinder(0, -0.84, 0, 1.0, 0.08, 12, [245, 158, 11, 0.90]),
+            makePyramid(0, 0.25, 0, 1.15, 1.25, 1.15, [16, 185, 129, 0.86]),
+            makePyramid(0, 0.25, 0, 1.15, -0.95, 1.15, [5, 150, 105, 0.80]),
+            makeBox(0, 0.35, 0.95, 0.24, 0.20, 0.85, [245, 158, 11, 0.94]),
+            makePyramid(0, 0.22, 1.55, 0.45, 0.55, 0.45, [251, 191, 36, 0.95]),
+        ]);
+    }
+
+    if (code.includes("PANTEON")) {
+        return merge([
+            makeBox(0, -0.92, 0, 3.2, 0.22, 2.4, [148, 163, 184, 0.94]),
+            makeBox(0, -0.22, -0.1, 2.1, 1.18, 2.0, [241, 245, 249, 0.94]),
+            makeGableRoof(0, 0.37, -0.1, 2.18, 0.55, 2.05, [180, 83, 9, 0.92]),
+            makeBox(0, 0.35, 0.95, 0.72, 2.35, 0.65, [248, 250, 252, 0.96]),
+            makePyramid(0, 1.52, 0.95, 0.76, 0.85, 0.68, [30, 58, 138, 0.95]),
+            makeBox(-0.88, 0.08, 0.95, 0.48, 1.78, 0.52, [226, 232, 240, 0.95]),
+            makePyramid(-0.88, 0.97, 0.95, 0.52, 0.58, 0.55, [51, 65, 85, 0.94]),
+            makeBox(0.88, 0.08, 0.95, 0.48, 1.78, 0.52, [226, 232, 240, 0.95]),
+            makePyramid(0.88, 0.97, 0.95, 0.52, 0.58, 0.55, [51, 65, 85, 0.94]),
+            makeBox(0, -0.45, 1.30, 0.38, 0.72, 0.08, [120, 53, 15, 0.95]),
+        ]);
+    }
+
+    if (code.includes("CATEDRAL")) {
+        return merge([
+            makeBox(0, -0.92, 0.25, 2.9, 0.22, 2.5, [148, 163, 184, 0.94]),
+            makeBox(-0.2, -0.15, -0.15, 2.2, 1.32, 1.9, [254, 249, 239, 0.95]),
+            makeGableRoof(-0.2, 0.51, -0.15, 2.35, 0.62, 1.98, [194, 65, 12, 0.92]),
+            makeBox(1.05, 0.25, 0.55, 0.68, 2.15, 0.68, [254, 243, 199, 0.95]),
+            makeCylinder(1.05, 1.48, 0.55, 0.30, 0.38, 10, [180, 83, 9, 0.94]),
+            makeBox(1.05, 1.85, 0.55, 0.08, 0.42, 0.08, [245, 158, 11, 0.98]),
+            makeBox(1.05, 1.92, 0.55, 0.28, 0.08, 0.08, [245, 158, 11, 0.98]),
+            makeBox(-0.2, -0.40, 0.83, 0.45, 0.80, 0.08, [120, 53, 15, 0.95]),
+        ]);
+    }
+
+    if (code.includes("BALUARTE") || code.includes("CASTILLO")) {
+        return merge([
+            makeBox(0, -0.95, 0, 3.2, 0.16, 3.2, [100, 116, 139, 0.90]),
+            makeBox(0, -0.35, 0, 2.3, 1.05, 2.3, [214, 184, 138, 0.95]),
+            makeBox(-1.22, -0.15, -1.22, 0.82, 1.45, 0.82, [180, 135, 86, 0.96]),
+            makeBox(1.22, -0.15, -1.22, 0.82, 1.45, 0.82, [180, 135, 86, 0.96]),
+            makeBox(1.22, -0.15, 1.22, 0.82, 1.45, 0.82, [180, 135, 86, 0.96]),
+            makeBox(-1.22, -0.15, 1.22, 0.82, 1.45, 0.82, [180, 135, 86, 0.96]),
+            makeBox(0, 0.42, 0, 0.95, 0.65, 0.95, [226, 200, 155, 0.95]),
+            makePyramid(0, 0.74, 0, 1.05, 0.45, 1.05, [154, 52, 18, 0.94]),
+            makeBox(0, -0.52, 1.18, 0.42, 0.65, 0.10, [92, 46, 20, 0.95]),
+        ]);
+    }
+
+    if (code.includes("CINETISMO")) {
+        const palette = [
+            [220, 38, 38, 0.92], [234, 88, 12, 0.92], [245, 158, 11, 0.92],
+            [16, 185, 129, 0.92], [14, 165, 233, 0.92], [37, 99, 235, 0.92], [124, 58, 237, 0.92],
+        ];
+        const parts = [makeBox(0, -0.95, 0, 2.9, 0.24, 1.8, [30, 41, 59, 0.95])];
+        palette.forEach((rgba, i) => {
+            parts.push(makeBox(-1.05 + i * 0.35, 0.18, 0, 0.11, 2.0, 1.35, rgba));
+        });
+        return merge(parts);
+    }
+
+    if (code.includes("LOCOMOTORA")) {
+        return merge([
+            makeBox(0, -0.92, 0, 3.3, 0.12, 1.3, [71, 85, 105, 0.92]),
+            makeBox(0, -0.52, 0, 2.9, 0.28, 1.05, [30, 41, 59, 0.96]),
+            makeCylinder(0.25, 0.02, 0, 0.48, 1.75, 10, [153, 27, 27, 0.95], "x"),
+            makeCylinder(0.85, 0.65, 0, 0.14, 0.55, 8, [51, 65, 85, 0.96], "y"),
+            makeBox(-0.95, 0.18, 0, 0.92, 1.15, 1.12, [185, 28, 28, 0.95]),
+            makeBox(-0.95, 0.80, 0, 1.05, 0.10, 1.22, [30, 41, 59, 0.96]),
+            makeCylinder(-0.85, -0.68, 0.56, 0.24, 0.12, 10, [245, 158, 11, 0.95], "z"),
+            makeCylinder(-0.10, -0.68, 0.56, 0.24, 0.12, 10, [245, 158, 11, 0.95], "z"),
+            makeCylinder(0.65, -0.68, 0.56, 0.24, 0.12, 10, [245, 158, 11, 0.95], "z"),
+            makeCylinder(-0.85, -0.68, -0.56, 0.24, 0.12, 10, [245, 158, 11, 0.95], "z"),
+            makeCylinder(-0.10, -0.68, -0.56, 0.24, 0.12, 10, [245, 158, 11, 0.95], "z"),
+            makeCylinder(0.65, -0.68, -0.56, 0.24, 0.12, 10, [245, 158, 11, 0.95], "z"),
+        ]);
+    }
+
+    if (tipo === "Audiovisual Interactivo" || code.includes("TTC") || code.includes("BARALT")) {
+        return merge([
+            makeBox(0, -0.88, 0, 3.1, 0.26, 2.3, [71, 85, 105, 0.95]),
+            makeBox(0, -0.10, -0.35, 2.5, 1.32, 1.2, [203, 213, 225, 0.94]),
+            makeBox(0, 0.72, 0.10, 2.95, 0.34, 2.25, [30, 58, 138, 0.94]),
+            makeBox(-1.12, -0.05, 0.45, 0.26, 1.35, 1.2, [148, 163, 184, 0.94]),
+            makeBox(1.12, -0.05, 0.45, 0.26, 1.35, 1.2, [148, 163, 184, 0.94]),
+            makeBox(0, -0.10, 0.32, 1.65, 0.92, 0.10, [56, 189, 248, 0.92]),
+        ]);
+    }
+
+    if (tipo === "Reconstruccion Historica" || code.includes("CASONA")) {
+        return merge([
+            makeBox(0, -0.90, 0, 3.0, 0.20, 2.2, [148, 163, 184, 0.94]),
+            makeBox(0, -0.18, 0, 2.6, 1.24, 1.75, [254, 249, 239, 0.96]),
+            makeGableRoof(0, 0.44, 0, 2.88, 0.78, 2.02, [194, 65, 12, 0.94]),
+            makeBox(0, -0.36, 0.90, 0.48, 0.85, 0.08, [120, 53, 15, 0.96]),
+            makeBox(-0.78, -0.18, 0.90, 0.38, 0.52, 0.08, [30, 58, 138, 0.92]),
+            makeBox(0.78, -0.18, 0.90, 0.38, 0.52, 0.08, [30, 58, 138, 0.92]),
+            makeBox(-1.15, -0.18, 1.02, 0.12, 1.22, 0.12, [226, 232, 240, 0.95]),
+            makeBox(1.15, -0.18, 1.02, 0.12, 1.22, 0.12, [226, 232, 240, 0.95]),
+        ]);
+    }
+
+    // Estatua ecuestre / Monumento 3D en pedestal escalonado de mármol y bronce
+    return merge([
+        makeBox(0, -0.92, 0, 2.2, 0.20, 2.2, [203, 213, 225, 0.95]),
+        makeBox(0, -0.70, 0, 1.7, 0.24, 1.7, [226, 232, 240, 0.95]),
+        makeBox(0, -0.18, 0, 1.15, 0.82, 1.15, [241, 245, 249, 0.96]),
+        makeBox(0, -0.18, 0.60, 0.58, 0.35, 0.05, [217, 119, 6, 0.95]),
+        // Caballo y jinete en bronce
+        makeBox(0, 0.56, 0, 0.42, 0.42, 1.05, [146, 64, 14, 0.96]),
+        makeBox(-0.14, 0.32, 0.36, 0.11, 0.32, 0.11, [120, 53, 15, 0.96]),
+        makeBox(0.14, 0.32, 0.36, 0.11, 0.32, 0.11, [120, 53, 15, 0.96]),
+        makeBox(-0.14, 0.32, -0.36, 0.11, 0.32, 0.11, [120, 53, 15, 0.96]),
+        makeBox(0.14, 0.32, -0.36, 0.11, 0.32, 0.11, [120, 53, 15, 0.96]),
+        makeBox(0, 0.92, 0.44, 0.24, 0.48, 0.28, [161, 78, 22, 0.96]),
+        makeBox(0, 1.02, -0.05, 0.28, 0.52, 0.26, [180, 83, 9, 0.96]),
+        makePyramid(0, 1.28, -0.05, 0.32, 0.24, 0.22, [217, 119, 6, 0.96]),
+    ]);
+}
+
+function parseObjMesh(objText) {
+    const rawVerts = [];
+    const rawFaces = [];
+    for (const rawLine of String(objText).splitlines ? String(objText).splitlines() : String(objText).split(/\r?\n/)) {
+        const line = rawLine.trim();
+        if (!line || line.startsWith("#")) continue;
+        const parts = line.split(/\s+/);
+        if (parts[0] === "v" && parts.length >= 4) {
+            const x = Number(parts[1]), y = Number(parts[2]), z = Number(parts[3]);
+            if (Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(z)) {
+                rawVerts.push([x, y, z]);
+            }
+        } else if (parts[0] === "f" && parts.length >= 4) {
+            const idx = parts.slice(1).map((tok) => {
+                const vi = parseInt(tok.split("/")[0], 10);
+                return vi < 0 ? rawVerts.length + vi : vi - 1;
+            }).filter((i) => Number.isInteger(i) && i >= 0 && i < rawVerts.length);
+            if (idx.length >= 3) {
+                rawFaces.push({ idx, rgba: [226, 232, 240, 0.92] });
+            }
+        }
+    }
+    if (rawVerts.length === 0 || rawFaces.length === 0) {
+        throw new Error("El archivo .OBJ no contiene vértices o caras válidas.");
+    }
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (const [x, y, z] of rawVerts) {
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
+        if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+    }
+    const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2, cz = (minZ + maxZ) / 2;
+    const maxSpan = Math.max(0.0001, maxX - minX, maxY - minY, maxZ - minZ);
+    const scale = 2.6 / maxSpan;
+    const vertices = rawVerts.map(([x, y, z]) => [(x - cx) * scale, (y - cy) * scale, (z - cz) * scale]);
+    return { vertices, faces: rawFaces };
+}
+
+function openVisor3DModal(item, ctx) {
+    const initAz = Number(item.azimut ?? 0);
+    const initInc = Number(item.inclinacion ?? 15);
+    const initRot = Number(item.rotacion ?? 0);
+    const initEsc = Number(item.escala ?? 1.0);
+    const distTxt = item.distancia_3d_m !== undefined ? `${item.distancia_3d_m} m` : "Vista directa";
+
+    const body = ctx.openModal({
+        title: `Proyección 3D · ${item.cod_recurso_3d} (${item.nombre_hito || "Hito"})`,
+        wide: true,
+        html: `
+            <div class="space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs bg-slate-900 text-slate-200 px-4 py-2.5 rounded-xl">
+                    <div>
+                        <span class="px-2 py-0.5 rounded bg-blue-600/40 text-blue-200 font-semibold mr-2">${escapeHtml(item.tipo_recurso || "Modelo 3D")}</span>
+                        <span class="text-slate-300">${escapeHtml(item.descripcion_recurso || item.nombre_hito || "")}</span>
+                    </div>
+                    <span class="font-mono text-emerald-300 font-semibold">Alt: ${item.altitud_suelo ?? 0}m · Radio: ${item.radio_activacion_m ?? 0}m · ${distTxt}</span>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
+                    <div class="lg:col-span-2 bg-slate-950 rounded-xl border border-slate-800 relative overflow-hidden flex flex-col">
+                        <div class="relative w-full h-[360px] bg-gradient-to-b from-slate-900 via-slate-950 to-slate-900">
+                            <video id="ra-ar-video" autoplay playsinline muted class="hidden absolute inset-0 w-full h-full object-cover"></video>
+                            <canvas id="ra-3d-canvas" width="580" height="360" class="relative z-10 w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+                        </div>
+                        <div class="px-3 py-2 bg-slate-900/95 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300 font-mono">
+                            <span id="ra-3d-hud">Az ${initAz}° · Inc ${initInc}° · Rot ${initRot}° · Esc ${initEsc}x</span>
+                            <span class="text-slate-400">Arrastra para orbitar · Sombreo solar Lambert</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-gray-50 border rounded-xl p-4 flex flex-col justify-between space-y-3 text-xs">
+                        <div class="space-y-2.5">
+                            <p class="font-bold text-gray-700 uppercase tracking-wide">Parámetros Espaciales RA</p>
+                            <div>
+                                <div class="flex justify-between mb-0.5"><span>Azimut (°)</span><strong id="lbl-az" class="font-mono">${initAz}°</strong></div>
+                                <input id="rng-az" type="range" min="0" max="359" step="1" value="${initAz}" class="w-full accent-primary">
+                            </div>
+                            <div>
+                                <div class="flex justify-between mb-0.5"><span>Inclinación (°)</span><strong id="lbl-inc" class="font-mono">${initInc}°</strong></div>
+                                <input id="rng-inc" type="range" min="-90" max="90" step="1" value="${initInc}" class="w-full accent-primary">
+                            </div>
+                            <div>
+                                <div class="flex justify-between mb-0.5"><span>Rotación (°)</span><strong id="lbl-rot" class="font-mono">${initRot}°</strong></div>
+                                <input id="rng-rot" type="range" min="0" max="359" step="1" value="${initRot}" class="w-full accent-primary">
+                            </div>
+                            <div>
+                                <div class="flex justify-between mb-0.5"><span>Escala</span><strong id="lbl-esc" class="font-mono">${initEsc}x</strong></div>
+                                <input id="rng-esc" type="range" min="0.4" max="2.5" step="0.05" value="${initEsc}" class="w-full accent-primary">
+                            </div>
+                        </div>
+
+                        <div class="space-y-2 pt-2.5 border-t">
+                            <button id="btn-3d-cam" type="button" class="w-full py-2 px-3 rounded-lg bg-emerald-600 text-white font-semibold hover:bg-emerald-700">
+                                <i class="fa-solid fa-camera mr-1.5"></i> Activar Cámara AR
+                            </button>
+                            <button id="btn-3d-autorot" type="button" class="w-full py-1.5 px-3 rounded-lg bg-primary text-white font-semibold hover:bg-blue-900">
+                                <i class="fa-solid fa-rotate mr-1.5"></i> Pausar / Auto-rotar
+                            </button>
+                            <button id="btn-3d-reset" type="button" class="w-full py-1.5 px-3 rounded-lg bg-white border border-gray-300 text-gray-700 font-medium hover:bg-gray-100">
+                                <i class="fa-solid fa-rotate-left mr-1.5"></i> Restaurar parámetros BD
+                            </button>
+                            <label class="w-full py-1.5 px-3 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-800 font-medium hover:bg-indigo-100 flex items-center justify-center cursor-pointer">
+                                <i class="fa-solid fa-upload mr-1.5"></i> Cargar modelo .OBJ propio
+                                <input id="inp-3d-obj" type="file" accept=".obj" class="hidden">
+                            </label>
+                            ${
+                                item.hipervinculo_info
+                                    ? `<a href="${escapeHtml(item.hipervinculo_info)}" target="_blank" rel="noopener"
+                                        class="w-full py-1.5 px-3 rounded-lg bg-white border border-emerald-300 text-emerald-800 font-medium hover:bg-emerald-50 flex items-center justify-center">
+                                        <i class="fa-solid fa-book-open mr-1.5"></i> Fuente histórica externa
+                                       </a>`
+                                    : ""
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `,
+    });
+
+    const videoEl = body.querySelector("#ra-ar-video");
+    const camBtn = body.querySelector("#btn-3d-cam");
+    const canvas = body.querySelector("#ra-3d-canvas");
+    const gl = canvas.getContext("2d");
+    let mesh = build3DMesh(item.cod_recurso_3d, item.tipo_recurso);
+
+    let az = initAz;
+    let inc = initInc;
+    let rot = initRot;
+    let esc = initEsc;
+    let autoRotate = true;
+    let dragging = false;
+    let lastX = 0;
+    let lastY = 0;
+    let camStream = null;
+    let frameTick = 0;
+
+    const stopCamera = () => {
+        if (camStream) {
+            camStream.getTracks().forEach((t) => t.stop());
+            camStream = null;
+        }
+        videoEl.srcObject = null;
+        videoEl.classList.add("hidden");
+        camBtn.innerHTML = '<i class="fa-solid fa-camera mr-1.5"></i> Activar Cámara AR';
+    };
+
+    const rAz = body.querySelector("#rng-az");
+    const rInc = body.querySelector("#rng-inc");
+    const rRot = body.querySelector("#rng-rot");
+    const rEsc = body.querySelector("#rng-esc");
+    const hud = body.querySelector("#ra-3d-hud");
+
+    const syncInputs = () => {
+        rAz.value = Math.round(((az % 360) + 360) % 360);
+        rInc.value = Math.round(Math.max(-90, Math.min(90, inc)));
+        rRot.value = Math.round(((rot % 360) + 360) % 360);
+        rEsc.value = esc.toFixed(2);
+        body.querySelector("#lbl-az").textContent = `${rAz.value}°`;
+        body.querySelector("#lbl-inc").textContent = `${rInc.value}°`;
+        body.querySelector("#lbl-rot").textContent = `${rRot.value}°`;
+        body.querySelector("#lbl-esc").textContent = `${esc.toFixed(2)}x`;
+        hud.textContent = `Az ${rAz.value}° · Inc ${rInc.value}° · Rot ${rRot.value}° · Esc ${esc.toFixed(2)}x`;
+    };
+
+    rAz.addEventListener("input", () => { autoRotate = false; az = Number(rAz.value); syncInputs(); });
+    rInc.addEventListener("input", () => { autoRotate = false; inc = Number(rInc.value); syncInputs(); });
+    rRot.addEventListener("input", () => { autoRotate = false; rot = Number(rRot.value); syncInputs(); });
+    rEsc.addEventListener("input", () => { esc = Number(rEsc.value); syncInputs(); });
+
+    body.querySelector("#btn-3d-autorot").addEventListener("click", () => {
+        autoRotate = !autoRotate;
+    });
+    body.querySelector("#btn-3d-reset").addEventListener("click", () => {
+        az = initAz;
+        inc = initInc;
+        rot = initRot;
+        esc = initEsc;
+        mesh = build3DMesh(item.cod_recurso_3d, item.tipo_recurso);
+        autoRotate = false;
+        syncInputs();
+    });
+
+    camBtn.addEventListener("click", async () => {
+        if (camStream) {
+            stopCamera();
+            return;
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            ctx.showToast("Este navegador no permite acceso a cámara (requiere localhost o HTTPS).", "warning");
+            return;
+        }
+        try {
+            camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+            videoEl.srcObject = camStream;
+            videoEl.classList.remove("hidden");
+            camBtn.innerHTML = '<i class="fa-solid fa-video-slash mr-1.5"></i> Detener Cámara AR';
+        } catch (err) {
+            ctx.showToast(`No se pudo activar la cámara: ${err.message}`, "warning");
+        }
+    });
+
+    body.querySelector("#inp-3d-obj").addEventListener("change", async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+            const text = await file.text();
+            mesh = parseObjMesh(text);
+            ctx.showToast(`Modelo "${file.name}" cargado (${mesh.faces.length} polígonos).`, "success");
+        } catch (err) {
+            ctx.showToast(err.message, "error");
+        }
+    });
+
+    canvas.addEventListener("mousedown", (e) => {
+        dragging = true;
+        autoRotate = false;
+        lastX = e.clientX;
+        lastY = e.clientY;
+    });
+    window.addEventListener("mouseup", () => { dragging = false; });
+    canvas.addEventListener("mousemove", (e) => {
+        if (!dragging) return;
+        az += (e.clientX - lastX) * 0.6;
+        inc = Math.max(-85, Math.min(85, inc + (e.clientY - lastY) * 0.45));
+        lastX = e.clientX;
+        lastY = e.clientY;
+        syncInputs();
+    });
+
+    const transform3D = (pt, rYaw, rPitch, rRoll, scaleFactor, floatY = 0) => {
+        let [x, y, z] = [pt[0] * scaleFactor, (pt[1] + floatY) * scaleFactor, pt[2] * scaleFactor];
+        const cz = Math.cos(rRoll), sz = Math.sin(rRoll);
+        [x, y] = [x * cz - y * sz, x * sz + y * cz];
+        const cy = Math.cos(rYaw), sy = Math.sin(rYaw);
+        [x, z] = [x * cy + z * sy, -x * sy + z * cy];
+        const cx = Math.cos(rPitch), sx = Math.sin(rPitch);
+        [y, z] = [y * cx - z * sx, y * sx + z * cx];
+        return [x, y, z];
+    };
+
+    const projectPt = ([x, y, z]) => {
+        const camDist = 6.2;
+        const depth = camDist + z;
+        const fov = 350 / Math.max(1.2, depth);
+        return {
+            x, y, z: depth,
+            sx: canvas.width / 2 + x * fov,
+            sy: canvas.height / 2 - y * fov,
+        };
+    };
+
+    const sunDir = [0.48, 0.72, -0.50];
+    const isFloatingGuide = String(item.tipo_recurso) === "Guia Flotante" || String(item.cod_recurso_3d).toUpperCase().startsWith("GUIA");
+
+    const drawFrame = () => {
+        if (!canvas.isConnected) {
+            stopCamera();
+            return;
+        }
+        frameTick += 1;
+        if (autoRotate) {
+            az = (az + 0.45) % 360;
+            syncInputs();
+        }
+        const floatY = isFloatingGuide ? Math.sin(frameTick * 0.06) * 0.12 : 0;
+        const rYaw = (az * Math.PI) / 180;
+        const rPitch = ((inc + 20) * Math.PI) / 180;
+        const rRoll = (rot * Math.PI) / 180;
+
+        gl.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Suelo espacial 3D y puntos cardinales
+        gl.strokeStyle = camStream ? "rgba(56, 189, 248, 0.35)" : "rgba(59, 130, 246, 0.22)";
+        gl.lineWidth = 1;
+        for (let g = -2; g <= 2; g += 0.5) {
+            const a1 = projectPt(transform3D([g, -1.05, -2], rYaw, rPitch, 0, 1));
+            const a2 = projectPt(transform3D([g, -1.05, 2], rYaw, rPitch, 0, 1));
+            gl.beginPath(); gl.moveTo(a1.sx, a1.sy); gl.lineTo(a2.sx, a2.sy); gl.stroke();
+            const b1 = projectPt(transform3D([-2, -1.05, g], rYaw, rPitch, 0, 1));
+            const b2 = projectPt(transform3D([2, -1.05, g], rYaw, rPitch, 0, 1));
+            gl.beginPath(); gl.moveTo(b1.sx, b1.sy); gl.lineTo(b2.sx, b2.sy); gl.stroke();
+        }
+        gl.font = "bold 11px monospace";
+        gl.fillStyle = "rgba(245, 158, 11, 0.9)";
+        for (const [lbl, pos] of [["N", [0, -1.05, 2.25]], ["S", [0, -1.05, -2.25]], ["E", [2.25, -1.05, 0]], ["O", [-2.25, -1.05, 0]]]) {
+            const cp = projectPt(transform3D(pos, rYaw, rPitch, 0, 1));
+            gl.fillText(lbl, cp.sx - 4, cp.sy + 4);
+        }
+
+        const worldVerts = mesh.vertices.map((v) => transform3D(v, rYaw, rPitch, rRoll, esc, floatY));
+        const projVerts = worldVerts.map(projectPt);
+
+        const sortedFaces = mesh.faces
+            .map((f) => {
+                const wPts = f.idx.map((i) => worldVerts[i]);
+                const pPts = f.idx.map((i) => projVerts[i]);
+                const avgZ = pPts.reduce((acc, p) => acc + p.z, 0) / pPts.length;
+
+                // Iluminación direccional Lambert
+                const [ax, ay, azp] = [wPts[1][0] - wPts[0][0], wPts[1][1] - wPts[0][1], wPts[1][2] - wPts[0][2]];
+                const [bx, by, bzp] = [wPts[2][0] - wPts[0][0], wPts[2][1] - wPts[0][1], wPts[2][2] - wPts[0][2]];
+                const nx = ay * bzp - azp * by, ny = azp * bx - ax * bzp, nz = ax * by - ay * bx;
+                const nLen = Math.hypot(nx, ny, nz) || 1;
+                const dot = Math.abs((nx * sunDir[0] + ny * sunDir[1] + nz * sunDir[2]) / nLen);
+                const shade = 0.42 + 0.58 * dot;
+                const [r, g, b, a] = f.rgba || [203, 213, 225, 0.92];
+                const fill = `rgba(${Math.round(r * shade)}, ${Math.round(g * shade)}, ${Math.round(b * shade)}, ${a})`;
+                return { pPts, avgZ, fill };
+            })
+            .sort((a, b) => b.avgZ - a.avgZ);
+
+        for (const face of sortedFaces) {
+            gl.beginPath();
+            face.pPts.forEach((p, idx) => {
+                if (idx === 0) gl.moveTo(p.sx, p.sy);
+                else gl.lineTo(p.sx, p.sy);
+            });
+            gl.closePath();
+            gl.fillStyle = face.fill;
+            gl.fill();
+            gl.strokeStyle = "rgba(15, 23, 42, 0.35)";
+            gl.lineWidth = 0.85;
+            gl.stroke();
+        }
+
+        requestAnimationFrame(drawFrame);
+    };
+
+    syncInputs();
+    requestAnimationFrame(drawFrame);
+}
 
 function renderCompassSVG(items) {
     const cx = 140;
@@ -1942,14 +2532,26 @@ async function renderRAVisor(container, ctx) {
                         <p class="text-xs text-gray-600 mt-2">${escapeHtml(it.descripcion_recurso)}</p>
                         <div class="mt-3 pt-2.5 border-t flex flex-wrap items-center justify-between gap-2 text-xs text-gray-600 font-mono">
                             <span>Azimut: <strong>${it.azimut}&deg;</strong> · Incl: <strong>${it.inclinacion}&deg;</strong> · Rot: <strong>${it.rotacion}&deg;</strong> · Escala: <strong>${it.escala}x</strong> · Radio: <strong>${it.radio_activacion_m}m</strong></span>
-                            <a href="${escapeHtml(it.hipervinculo_info)}" target="_blank" rel="noopener" class="font-sans text-primary hover:underline font-medium">
-                                <i class="fa-solid fa-up-right-from-square mr-1"></i> Ficha 3D
-                            </a>
+                            <div class="flex items-center space-x-2 font-sans">
+                                <button type="button" data-open-visor="${idx}" class="px-2.5 py-1 rounded-lg bg-primary text-white hover:bg-blue-900 font-medium shadow-xs">
+                                    <i class="fa-solid fa-cube mr-1"></i> Proyectar 3D
+                                </button>
+                                <a href="${escapeHtml(it.hipervinculo_info)}" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg border border-blue-200 text-primary hover:bg-blue-50 font-medium">
+                                    <i class="fa-solid fa-up-right-from-square mr-1"></i> Fuente histórica
+                                </a>
+                            </div>
                         </div>
                     </div>
                 `
                 )
                 .join("");
+
+            resultsWrap.querySelectorAll("[data-open-visor]").forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    const item = items[Number(btn.getAttribute("data-open-visor"))];
+                    if (item) openVisor3DModal(item, ctx);
+                });
+            });
         } catch (err) {
             ctx.showToast(err.message, "error");
         }
@@ -2051,7 +2653,7 @@ async function renderRAVisor(container, ctx) {
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-1">Hipervínculo Informativo *</label>
-                            <input name="hipervinculo_info" required value="${escapeHtml(row?.hipervinculo_info || "https://rutasvenezuela.ve/ar/nuevo")}"
+                            <input name="hipervinculo_info" required value="${escapeHtml(row?.hipervinculo_info || "https://es.wikipedia.org/wiki/Venezuela")}"
                                 class="w-full border rounded-lg px-3 py-2 text-sm">
                         </div>
                     </div>
@@ -2189,30 +2791,38 @@ async function renderRAVisor(container, ctx) {
                         render: (r) => `<span class="font-mono text-xs font-semibold">${r.radio_activacion_m} m</span>`,
                     },
                 ],
-                actions: canEdit ? [
+                actions: [
                     {
-                        label: "Editar",
-                        icon: "fa-solid fa-pen",
-                        className: "px-2.5 py-1 text-xs rounded border border-blue-200 text-primary hover:bg-blue-50",
-                        onClick: (r) => openAnclajeModal(r),
+                        label: "Proyectar 3D",
+                        icon: "fa-solid fa-cube",
+                        className: "px-2.5 py-1 text-xs rounded bg-primary text-white hover:bg-blue-900",
+                        onClick: (r) => openVisor3DModal(r, ctx),
                     },
-                    {
-                        label: "Eliminar",
-                        icon: "fa-solid fa-trash",
-                        className: "px-2.5 py-1 text-xs rounded border border-red-200 text-red-600 hover:bg-red-50",
-                        onClick: async (r) => {
-                            if (!confirm(`¿Eliminar anclaje RA #${r.id_anclaje} de "${r.nombre_hito}"?`)) return;
-                            try {
-                                await apiDelete(`/api/m1/anclajes-ra/${r.id_anclaje}`);
-                                ctx.showToast("Anclaje eliminado.", "success");
-                                tableApi.reload();
-                                runVisorScan();
-                            } catch (err) {
-                                ctx.showToast(err.message, "error");
-                            }
+                    ...(canEdit ? [
+                        {
+                            label: "Editar",
+                            icon: "fa-solid fa-pen",
+                            className: "px-2.5 py-1 text-xs rounded border border-blue-200 text-primary hover:bg-blue-50",
+                            onClick: (r) => openAnclajeModal(r),
                         },
-                    },
-                ] : [],
+                        {
+                            label: "Eliminar",
+                            icon: "fa-solid fa-trash",
+                            className: "px-2.5 py-1 text-xs rounded border border-red-200 text-red-600 hover:bg-red-50",
+                            onClick: async (r) => {
+                                if (!confirm(`¿Eliminar anclaje RA #${r.id_anclaje} de "${r.nombre_hito}"?`)) return;
+                                try {
+                                    await apiDelete(`/api/m1/anclajes-ra/${r.id_anclaje}`);
+                                    ctx.showToast("Anclaje eliminado.", "success");
+                                    tableApi.reload();
+                                    runVisorScan();
+                                } catch (err) {
+                                    ctx.showToast(err.message, "error");
+                                }
+                            },
+                        },
+                    ] : []),
+                ],
             });
         } else {
             newBtn.innerHTML = '<i class="fa-solid fa-plus mr-1.5"></i> Nuevo Recurso 3D';
